@@ -1,3 +1,4 @@
+```javascript
 const rq = s => document.querySelector(s);
 
 const REM_KEY = "aa_reminders";
@@ -21,6 +22,7 @@ function toast(m) {
   t.classList.add("show");
 
   clearTimeout(window.aaToastTimer);
+
   window.aaToastTimer = setTimeout(
     () => t.classList.remove("show"),
     2400
@@ -29,7 +31,12 @@ function toast(m) {
 
 function todayKey() {
   const x = new Date();
-  x.setMinutes(x.getMinutes() - x.getTimezoneOffset());
+
+  x.setMinutes(
+    x.getMinutes() -
+    x.getTimezoneOffset()
+  );
+
   return x.toISOString().slice(0, 10);
 }
 
@@ -44,11 +51,16 @@ function nowHHMM() {
 }
 
 function getReminders() {
-  return JSON.parse(localStorage.getItem(REM_KEY) || "[]");
+  return JSON.parse(
+    localStorage.getItem(REM_KEY) || "[]"
+  );
 }
 
 function saveReminders(a) {
-  localStorage.setItem(REM_KEY, JSON.stringify(a));
+  localStorage.setItem(
+    REM_KEY,
+    JSON.stringify(a)
+  );
 }
 
 
@@ -57,90 +69,135 @@ function saveReminders(a) {
 // ============================================================
 
 function setupChrome() {
-  if (localStorage.getItem("aa_theme") === "dark") {
+
+  if (
+    localStorage.getItem("aa_theme") ===
+    "dark"
+  ) {
     document.body.classList.add("dark");
   }
 
-  rq("#themeToggle")?.addEventListener("click", () => {
-    document.body.classList.toggle("dark");
+  rq("#themeToggle")?.addEventListener(
+    "click",
+    () => {
 
-    localStorage.setItem(
-      "aa_theme",
-      document.body.classList.contains("dark")
-        ? "dark"
-        : "light"
-    );
-  });
+      document.body.classList.toggle(
+        "dark"
+      );
 
-  rq("#mobileMenu")?.addEventListener("click", () => {
-    rq("#sidebar")?.classList.toggle("open");
-  });
+      localStorage.setItem(
+        "aa_theme",
+        document.body.classList.contains(
+          "dark"
+        )
+          ? "dark"
+          : "light"
+      );
+    }
+  );
+
+  rq("#mobileMenu")?.addEventListener(
+    "click",
+    () => {
+      rq("#sidebar")?.classList.toggle(
+        "open"
+      );
+    }
+  );
 }
 
 
 // ============================================================
-// MOBILE-FRIENDLY SOUND SYSTEM
+// SOUND SYSTEM
 // ============================================================
 
 let ringAudio = null;
 let audioCtx = null;
+
 let soundActivated =
-  localStorage.getItem(SOUND_KEY) === "1";
+  localStorage.getItem(
+    SOUND_KEY
+  ) === "1";
 
 let ringStopped = false;
+
 let ringFallbackTimer = null;
 
+let alarmTimer = null;
 
-// ------------------------------------------------------------
-// Get / create AudioContext
-// ------------------------------------------------------------
+
+// ============================================================
+// AUDIO CONTEXT
+// ============================================================
 
 function getAudioContext() {
-  if (audioCtx) return audioCtx;
+
+  if (audioCtx) {
+    return audioCtx;
+  }
 
   const Ctx =
     window.AudioContext ||
     window.webkitAudioContext;
 
-  if (!Ctx) return null;
+  if (!Ctx) {
+    return null;
+  }
 
   try {
+
     audioCtx = new Ctx();
+
     return audioCtx;
+
   } catch (e) {
+
     return null;
   }
 }
 
 
-// ------------------------------------------------------------
-// Initialize audio after a USER interaction.
-//
-// This is important for mobile Chrome/Safari.
-// ------------------------------------------------------------
+// ============================================================
+// ACTIVATE SOUND
+// IMPORTANT FOR MOBILE
+// ============================================================
 
-async function activateSound(showMessage = true) {
-  const ctx = getAudioContext();
+async function activateSound(
+  showMessage = true
+) {
+
+  const ctx =
+    getAudioContext();
 
   try {
-    if (ctx && ctx.state === "suspended") {
+
+    if (
+      ctx &&
+      ctx.state === "suspended"
+    ) {
       await ctx.resume();
     }
-  } catch (e) {
-    // Ignore browser-specific AudioContext errors.
-  }
+
+  } catch (e) {}
+
 
   /*
-   * Create the HTMLAudio element during the user's tap.
-   * This gives mobile browsers a user-gesture opportunity
-   * to unlock audio playback.
+   * Create the audio element during
+   * a user interaction.
    */
-  try {
-    if (!ringAudio) {
-      ringAudio = new Audio();
 
-      ringAudio.preload = "auto";
-      ringAudio.playsInline = true;
+  try {
+
+    if (!ringAudio) {
+
+      ringAudio =
+        new Audio();
+
+      ringAudio.preload =
+        "auto";
+
+      ringAudio.playsInline =
+        true;
 
       ringAudio.setAttribute(
         "playsinline",
@@ -153,19 +210,24 @@ async function activateSound(showMessage = true) {
       );
     }
 
-    const previousSrc = ringAudio.src;
+    const previousSrc =
+      ringAudio.src;
+
 
     /*
-     * Tiny silent WAV.
-     * This is only used to initialize the audio element.
+     * Tiny silent WAV used only
+     * to unlock the audio element.
      */
+
     ringAudio.src =
       "data:audio/wav;base64," +
       "UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAAA";
 
-    ringAudio.volume = 0.001;
+    ringAudio.volume =
+      0.001;
 
-    const p = ringAudio.play();
+    const p =
+      ringAudio.play();
 
     if (p && p.then) {
       await p.catch(() => {});
@@ -180,13 +242,12 @@ async function activateSound(showMessage = true) {
     ringAudio.volume = 1;
 
     if (previousSrc) {
-      ringAudio.src = previousSrc;
+      ringAudio.src =
+        previousSrc;
     }
 
-  } catch (e) {
-    // Some browsers will still reject this.
-    // The actual reminder playback will handle that case.
-  }
+  } catch (e) {}
+
 
   soundActivated = true;
 
@@ -198,174 +259,147 @@ async function activateSound(showMessage = true) {
   updateSoundUI();
 
   if (showMessage) {
-    toast("🔊 Study ringtone activated");
+    toast(
+      "🔊 Study ringtone activated"
+    );
   }
 
   return true;
 }
 
 
-// ------------------------------------------------------------
-// Sound UI
-// ------------------------------------------------------------
+// ============================================================
+// SOUND UI
+// ============================================================
 
 function updateSoundUI() {
-  const btn = rq("#aaSoundBtn");
-  const status = rq("#aaSoundStatus");
+
+  const btn =
+    rq("#aaSoundBtn");
+
+  const status =
+    rq("#aaSoundStatus");
+
 
   if (btn) {
-    btn.textContent = soundActivated
-      ? "🔊 Sound Ready"
-      : "🔔 Activate Sound";
+
+    btn.textContent =
+      soundActivated
+        ? "🔊 Sound Ready"
+        : "🔔 Activate Sound";
 
     btn.setAttribute(
       "aria-pressed",
-      soundActivated ? "true" : "false"
+      soundActivated
+        ? "true"
+        : "false"
     );
   }
 
+
   if (status) {
-    status.textContent = soundActivated
-      ? "Sound ready ✓"
-      : "Tap Activate Sound to enable ringtone";
+
+    status.textContent =
+      soundActivated
+        ? "Sound ready ✓"
+        : "Tap Activate Sound to enable ringtone";
   }
 }
 
 
-// ------------------------------------------------------------
-// Add sound controls to the Reminders page.
-// ------------------------------------------------------------
+// ============================================================
+// SOUND CONTROLS
+// ============================================================
 
 function setupSoundControls() {
-  if (document.body.dataset.page !== "reminders") {
+
+  if (
+    document.body.dataset.page !==
+    "reminders"
+  ) {
     return;
   }
 
-  /*
-   * Put a sound button in the existing top area.
-   */
+
   const host =
     rq(".top-actions") ||
     rq(".topbar");
+
 
   if (
     host &&
     !rq("#aaSoundControls")
   ) {
+
     const wrap =
-      document.createElement("div");
+      document.createElement(
+        "div"
+      );
 
-    wrap.id = "aaSoundControls";
+    wrap.id =
+      "aaSoundControls";
 
-    wrap.style.display = "flex";
-    wrap.style.alignItems = "center";
-    wrap.style.gap = "7px";
+    wrap.style.display =
+      "flex";
+
+    wrap.style.alignItems =
+      "center";
+
+    wrap.style.gap =
+      "7px";
+
 
     const status =
-      document.createElement("span");
+      document.createElement(
+        "span"
+      );
 
-    status.id = "aaSoundStatus";
-    status.className = "pill";
+    status.id =
+      "aaSoundStatus";
 
-    status.style.display =
+    status.className =
+      "pill";
+
+
+    if (
       window.innerWidth <= 760
-        ? "none"
-        : "inline-flex";
+    ) {
+      status.style.display =
+        "none";
+    } else {
+      status.style.display =
+        "inline-flex";
+    }
+
 
     const btn =
-      document.createElement("button");
+      document.createElement(
+        "button"
+      );
 
-    btn.id = "aaSoundBtn";
-    btn.className = "ghost-btn";
-    btn.type = "button";
+    btn.id =
+      "aaSoundBtn";
+
+    btn.className =
+      "ghost-btn";
+
+    btn.type =
+      "button";
 
     btn.title =
       "Enable reminder ringtone on this device";
 
-    btn.onclick = () =>
-      activateSound(true);
+    btn.onclick =
+      () => activateSound(true);
+
 
     wrap.appendChild(status);
+
     wrap.appendChild(btn);
 
     host.prepend(wrap);
   }
 
-  /*
-   * Mobile-friendly activation prompt.
-   */
-  if (!rq("#aaMobileSoundPrompt")) {
-
-    const main =
-      rq(".main") ||
-      document.body;
-
-    const prompt =
-      document.createElement("div");
-
-    prompt.id =
-      "aaMobileSoundPrompt";
-
-    prompt.className =
-      "panel";
-
-    prompt.style.marginBottom =
-      "18px";
-
-    /*
-     * Don't force this to display.
-     * The top button is enough for most layouts.
-     * This prompt is useful when the top controls
-     * are difficult to see on mobile.
-     */
-    prompt.style.display = "none";
-
-    prompt.innerHTML = `
-      <div
-        style="
-          display:flex;
-          align-items:center;
-          justify-content:space-between;
-          gap:14px;
-          flex-wrap:wrap;
-        "
-      >
-        <div>
-          <strong style="font-size:13px">
-            🔊 Study ringtone
-          </strong>
-
-          <div class="notice">
-            Tap once to allow reminder sounds
-            on this phone.
-          </div>
-        </div>
-
-        <button
-          class="primary-btn small"
-          id="aaMobileActivateSound"
-          type="button"
-        >
-          Activate Sound
-        </button>
-      </div>
-    `;
-
-    const first =
-      main.querySelector(".topbar");
-
-    if (first && first.nextSibling) {
-      main.insertBefore(
-        prompt,
-        first.nextSibling
-      );
-    } else {
-      main.prepend(prompt);
-    }
-
-    rq("#aaMobileActivateSound").onclick =
-      () => activateSound(true);
-  }
 
   updateSoundUI();
 }
@@ -376,15 +410,25 @@ function setupSoundControls() {
 // ============================================================
 
 function ensureOverlay() {
-  if (rq("#aaRingOverlay")) {
+
+  if (
+    rq("#aaRingOverlay")
+  ) {
     return;
   }
 
-  const div =
-    document.createElement("div");
 
-  div.id = "aaRingOverlay";
-  div.className = "ring-overlay";
+  const div =
+    document.createElement(
+      "div"
+    );
+
+  div.id =
+    "aaRingOverlay";
+
+  div.className =
+    "ring-overlay";
+
 
   div.innerHTML = `
     <div class="ring-card">
@@ -410,6 +454,7 @@ function ensureOverlay() {
       <button
         class="primary-btn full"
         id="ringStop"
+        type="button"
       >
         ■ Stop
       </button>
@@ -417,7 +462,11 @@ function ensureOverlay() {
     </div>
   `;
 
-  document.body.appendChild(div);
+
+  document.body.appendChild(
+    div
+  );
+
 
   rq("#ringStop").onclick =
     stopRing;
@@ -425,33 +474,54 @@ function ensureOverlay() {
 
 
 // ============================================================
-// WEB AUDIO BEEP
+// CONTINUOUS ALARM
+//
+// BEEP-BEEP
+// pause
+// BEEP-BEEP
+// pause
+// BEEP-BEEP
+// ...
+//
+// Continues until STOP.
 // ============================================================
 
-function beepAlarm(times) {
-  return new Promise(resolve => {
+function startContinuousAlarm() {
 
-    try {
-      const ctx =
-        getAudioContext();
+  stopContinuousAlarm();
 
-      if (!ctx) {
-        resolve();
+
+  const ctx =
+    getAudioContext();
+
+  if (!ctx) {
+    return;
+  }
+
+
+  try {
+
+    if (
+      ctx.state ===
+      "suspended"
+    ) {
+      ctx.resume().catch(
+        () => {}
+      );
+    }
+
+
+    let step = 0;
+
+
+    const beep = () => {
+
+      if (ringStopped) {
         return;
       }
 
-      if (ctx.state === "suspended") {
-        ctx.resume().catch(() => {});
-      }
 
-      let i = 0;
-
-      const playBeep = () => {
-
-        if (ringStopped) {
-          resolve();
-          return;
-        }
+      try {
 
         const osc =
           ctx.createOscillator();
@@ -459,12 +529,25 @@ function beepAlarm(times) {
         const gain =
           ctx.createGain();
 
-        osc.type = "sine";
+
+        /*
+         * Alternate between
+         * two frequencies.
+         */
+
+        osc.type =
+          "sine";
 
         osc.frequency.value =
-          i % 2
-            ? 660
-            : 880;
+          step % 2 === 0
+            ? 880
+            : 660;
+
+
+        /*
+         * Fade the beep in/out
+         * so it sounds cleaner.
+         */
 
         gain.gain.setValueAtTime(
           0.0001,
@@ -472,45 +555,118 @@ function beepAlarm(times) {
         );
 
         gain.gain.linearRampToValueAtTime(
-          0.3,
-          ctx.currentTime + 0.02
+          0.34,
+          ctx.currentTime + 0.025
         );
 
         gain.gain.linearRampToValueAtTime(
           0.0001,
-          ctx.currentTime + 0.26
+          ctx.currentTime + 0.30
         );
 
+
         osc.connect(gain);
-        gain.connect(ctx.destination);
+
+        gain.connect(
+          ctx.destination
+        );
+
 
         osc.start();
 
+
         osc.stop(
-          ctx.currentTime + 0.28
+          ctx.currentTime + 0.32
         );
 
-        i++;
 
-        if (i < times) {
-          setTimeout(
-            playBeep,
-            320
-          );
-        } else {
-          setTimeout(
-            resolve,
-            320
-          );
+        step++;
+
+      } catch (e) {}
+    };
+
+
+    /*
+     * BEEP
+     */
+
+    beep();
+
+
+    /*
+     * Second BEEP
+     */
+
+    alarmTimer =
+      setTimeout(() => {
+
+        if (ringStopped) {
+          stopContinuousAlarm();
+          return;
         }
-      };
 
-      playBeep();
+        beep();
 
-    } catch (e) {
-      resolve();
-    }
-  });
+
+        /*
+         * Wait before starting
+         * the next BEEP-BEEP cycle.
+         */
+
+        alarmTimer =
+          setTimeout(() => {
+
+            if (ringStopped) {
+              stopContinuousAlarm();
+              return;
+            }
+
+            beep();
+
+
+            alarmTimer =
+              setTimeout(
+                () => {
+
+                  if (
+                    !ringStopped
+                  ) {
+                    startContinuousAlarm();
+                  }
+
+                },
+                850
+              );
+
+          }, 180);
+
+      }, 180);
+
+  } catch (e) {
+
+    console.warn(
+      "Alarm could not start:",
+      e
+    );
+  }
+}
+
+
+// ============================================================
+// STOP CONTINUOUS ALARM
+// ============================================================
+
+function stopContinuousAlarm() {
+
+  if (alarmTimer) {
+
+    clearTimeout(
+      alarmTimer
+    );
+
+    alarmTimer =
+      null;
+  }
 }
 
 
@@ -520,29 +676,42 @@ function beepAlarm(times) {
 
 function speakRingOnce(card) {
 
-  if (!("speechSynthesis" in window)) {
+  if (
+    !("speechSynthesis" in window)
+  ) {
     return;
   }
 
+
   speechSynthesis.cancel();
+
 
   const u =
     new SpeechSynthesisUtterance(
       `${card.mnemonic}. ${card.fact}`
     );
 
-  u.rate = 0.95;
+
+  u.rate =
+    0.95;
+
 
   u.onend = () => {
 
     if (
       !ringStopped &&
       rq("#aaRingOverlay")
-        ?.classList.contains("show")
+        ?.classList.contains(
+          "show"
+        )
     ) {
-      speakRingOnce(card);
+
+      speakRingOnce(
+        card
+      );
     }
   };
+
 
   u.onerror = () => {
 
@@ -550,13 +719,19 @@ function speakRingOnce(card) {
 
       ringFallbackTimer =
         setTimeout(
-          () => speakRingOnce(card),
+          () =>
+            speakRingOnce(
+              card
+            ),
           500
         );
     }
   };
 
-  speechSynthesis.speak(u);
+
+  speechSynthesis.speak(
+    u
+  );
 }
 
 
@@ -569,6 +744,7 @@ function loadRingAudio(src) {
   if (!src) {
     return null;
   }
+
 
   if (!ringAudio) {
 
@@ -592,160 +768,237 @@ function loadRingAudio(src) {
     );
   }
 
+
   try {
+
     ringAudio.pause();
-    ringAudio.currentTime = 0;
+
+    ringAudio.currentTime =
+      0;
+
   } catch (e) {}
 
-  ringAudio.src = src;
 
-  ringAudio.loop = true;
-  ringAudio.volume = 1;
+  ringAudio.src =
+    src;
 
-  ringAudio.onended = null;
+  /*
+   * The mnemonic audio itself
+   * does NOT loop anymore.
+   *
+   * The alarm handles the loop.
+   */
+
+  ringAudio.loop =
+    false;
+
+  ringAudio.volume =
+    1;
+
 
   return ringAudio;
 }
 
 
 // ============================================================
-// PLAY RINGTONE
+// PLAY RING
 // ============================================================
 
 async function playRing(card) {
 
   ensureOverlay();
 
+
   rq("#ringTitle").textContent =
     card.title;
+
 
   rq("#ringMnemonic").textContent =
     card.mnemonic;
 
+
   rq("#ringFact").textContent =
     card.fact;
 
-  rq("#aaRingOverlay")
-    .classList.add("show");
 
-  ringStopped = false;
+  rq("#aaRingOverlay")
+    .classList.add(
+      "show"
+    );
+
+
+  ringStopped =
+    false;
+
 
   clearTimeout(
     ringFallbackTimer
   );
 
-  if ("speechSynthesis" in window) {
+
+  if (
+    "speechSynthesis" in window
+  ) {
     speechSynthesis.cancel();
   }
 
+
   /*
-   * If the student presses the Test button,
-   * this is already a user gesture.
-   *
-   * For automatic reminders, this attempts
-   * to use the previously activated audio state.
+   * Make sure mobile sound
+   * has been initialized.
    */
+
   if (!soundActivated) {
-    await activateSound(false);
+
+    await activateSound(
+      false
+    );
   }
+
+
+  /*
+   * Stop previous audio.
+   */
+
+  stopContinuousAlarm();
+
 
   if (ringAudio) {
 
     try {
+
       ringAudio.pause();
-      ringAudio.currentTime = 0;
+
+      ringAudio.currentTime =
+        0;
+
     } catch (e) {}
   }
 
-  /*
-   * First play three short Web Audio beeps.
-   */
-  await beepAlarm(3);
-
-  if (ringStopped) {
-    return;
-  }
 
   /*
-   * Then play the actual mnemonic audio.
+   * START THE CONTINUOUS RINGTONE.
+   *
+   * This keeps running until
+   * stopRing() is called.
    */
-  const audio =
-    loadRingAudio(card.audio);
 
-  if (audio) {
+  startContinuousAlarm();
 
-    audio.onerror = () => {
 
-      if (!ringStopped) {
-        speakRingOnce(card);
-      }
-    };
+  /*
+   * Play the mnemonic audio once
+   * if the card has an audio file.
+   *
+   * If this fails, the ringtone
+   * still continues.
+   */
 
-    try {
+  if (card.audio) {
 
-      const p =
-        audio.play();
+    const audio =
+      loadRingAudio(
+        card.audio
+      );
 
-      if (p && p.catch) {
 
-        await p.catch(() => {
+    if (audio) {
 
-          if (!ringStopped) {
-            speakRingOnce(card);
-          }
+      audio.onerror =
+        () => {
 
-        });
-      }
+          console.warn(
+            "Mnemonic audio could not be played."
+          );
+        };
 
-    } catch (e) {
 
-      if (!ringStopped) {
-        speakRingOnce(card);
-      }
+      try {
+
+        const p =
+          audio.play();
+
+
+        if (
+          p &&
+          p.catch
+        ) {
+
+          p.catch(
+            () => {}
+          );
+        }
+
+      } catch (e) {}
     }
-
-  } else {
-
-    /*
-     * No audio file:
-     * use speech synthesis instead.
-     */
-    speakRingOnce(card);
   }
 }
 
 
 // ============================================================
-// STOP RINGTONE
+// STOP EVERYTHING
 // ============================================================
 
 function stopRing() {
 
-  ringStopped = true;
+  ringStopped =
+    true;
+
+
+  /*
+   * Stop continuous ringtone.
+   */
+
+  stopContinuousAlarm();
+
+
+  /*
+   * Stop speech.
+   */
 
   clearTimeout(
     ringFallbackTimer
   );
 
-  if ("speechSynthesis" in window) {
+
+  if (
+    "speechSynthesis" in window
+  ) {
+
     speechSynthesis.cancel();
   }
+
+
+  /*
+   * Stop mnemonic audio.
+   */
 
   if (ringAudio) {
 
     try {
+
       ringAudio.pause();
-      ringAudio.currentTime = 0;
+
+      ringAudio.currentTime =
+        0;
+
     } catch (e) {}
   }
 
+
+  /*
+   * Hide alarm overlay.
+   */
+
   rq("#aaRingOverlay")
-    ?.classList.remove("show");
+    ?.classList.remove(
+      "show"
+    );
 }
 
 
 // ============================================================
-// REMINDER PAGE UI
+// POPULATE MNEMONIC SELECT
 // ============================================================
 
 function populateCardSelect() {
@@ -753,9 +1006,14 @@ function populateCardSelect() {
   const sel =
     rq("#remCard");
 
-  if (!sel) return;
+  if (!sel) {
+    return;
+  }
 
-  const byStrand = {};
+
+  const byStrand =
+    {};
+
 
   window
     .AA_allCards()
@@ -763,32 +1021,37 @@ function populateCardSelect() {
 
       (
         byStrand[c.strand] =
-          byStrand[c.strand] || []
+          byStrand[c.strand] ||
+          []
       ).push(c);
 
     });
 
+
   sel.innerHTML =
-    Object.entries(byStrand)
-      .map(([st, cards]) =>
+    Object.entries(
+      byStrand
+    )
+      .map(
+        ([st, cards]) =>
 
-        `<optgroup label="${esc(st)}">
-          ${cards
-            .map(c =>
-              `<option value="${c.id}">
-                ${esc(c.subject)} — ${esc(c.title)}
-              </option>`
-            )
-            .join("")}
-        </optgroup>`
-
+          `<optgroup label="${esc(st)}">
+            ${cards
+              .map(
+                c =>
+                  `<option value="${c.id}">
+                    ${esc(c.subject)} — ${esc(c.title)}
+                  </option>`
+              )
+              .join("")}
+          </optgroup>`
       )
       .join("");
 }
 
 
 // ============================================================
-// REMINDER LIST
+// RENDER REMINDER LIST
 // ============================================================
 
 function renderReminderList() {
@@ -796,14 +1059,20 @@ function renderReminderList() {
   const list =
     rq("#reminderList");
 
-  if (!list) return;
+  if (!list) {
+    return;
+  }
+
 
   const rems =
     getReminders()
       .sort(
         (a, b) =>
-          a.time.localeCompare(b.time)
+          a.time.localeCompare(
+            b.time
+          )
       );
+
 
   list.innerHTML =
     rems.length
@@ -815,6 +1084,7 @@ function renderReminderList() {
               window.AA_findCard(
                 r.cardId
               );
+
 
             return `
               <div class="list-row">
@@ -846,6 +1116,7 @@ function renderReminderList() {
                 <button
                   class="ghost-btn"
                   data-test="${r.id}"
+                  type="button"
                 >
                   ▶ Test
                 </button>
@@ -853,12 +1124,14 @@ function renderReminderList() {
                 <button
                   class="ghost-btn"
                   data-del="${r.id}"
+                  type="button"
                 >
                   Remove
                 </button>
 
               </div>
             `;
+
           })
           .join("")
 
@@ -869,98 +1142,154 @@ function renderReminderList() {
           </div>
         `;
 
-  document
-    .querySelectorAll("[data-del]")
-    .forEach(b => {
 
-      b.onclick = () => {
-
-        saveReminders(
-          getReminders().filter(
-            r =>
-              r.id !== b.dataset.del
-          )
-        );
-
-        renderReminderList();
-
-        toast(
-          "Reminder removed"
-        );
-      };
-
-    });
+  /*
+   * Remove buttons
+   */
 
   document
-    .querySelectorAll("[data-test]")
-    .forEach(b => {
+    .querySelectorAll(
+      "[data-del]"
+    )
+    .forEach(
+      b => {
 
-      b.onclick = () => {
+        b.onclick =
+          () => {
 
-        const r =
-          getReminders().find(
-            x =>
-              x.id ===
-              b.dataset.test
-          );
+            saveReminders(
+              getReminders()
+                .filter(
+                  r =>
+                    r.id !==
+                    b.dataset.del
+                )
+            );
 
-        const card =
-          r &&
-          window.AA_findCard(
-            r.cardId
-          );
 
-        if (card) {
-          /*
-           * Because this function is called
-           * directly from a button click,
-           * mobile browsers are more likely
-           * to permit audio playback.
-           */
-          playRing(card);
-        } else {
-          toast(
-            "Mnemonic not found"
-          );
-        }
+            renderReminderList();
 
-      };
 
-    });
+            toast(
+              "Reminder removed"
+            );
+          };
+      }
+    );
+
+
+  /*
+   * Test ringtone buttons
+   */
+
+  document
+    .querySelectorAll(
+      "[data-test]"
+    )
+    .forEach(
+      b => {
+
+        b.onclick =
+          () => {
+
+            const r =
+              getReminders()
+                .find(
+                  x =>
+                    x.id ===
+                    b.dataset.test
+                );
+
+
+            const card =
+              r &&
+              window.AA_findCard(
+                r.cardId
+              );
+
+
+            if (card) {
+
+              /*
+               * Because this is a
+               * direct button click,
+               * mobile browsers are
+               * more likely to permit
+               * audio.
+               */
+
+              playRing(
+                card
+              );
+
+            } else {
+
+              toast(
+                "Mnemonic not found"
+              );
+            }
+          };
+      }
+    );
 }
 
 
 // ============================================================
-// ADD / DELETE REMINDER
+// ADD REMINDER
 // ============================================================
 
-function addReminder(time, cardId) {
+function addReminder(
+  time,
+  cardId
+) {
 
   const rems =
     getReminders();
 
+
   const r = {
-    id: crypto.randomUUID(),
+
+    id:
+      crypto.randomUUID(),
+
     time,
+
     cardId,
-    lastFired: ""
+
+    lastFired:
+      ""
   };
+
 
   rems.push(r);
 
-  saveReminders(rems);
+
+  saveReminders(
+    rems
+  );
+
 
   return r;
 }
 
-function deleteReminder(id) {
+
+// ============================================================
+// DELETE REMINDER
+// ============================================================
+
+function deleteReminder(
+  id
+) {
 
   saveReminders(
-    getReminders().filter(
-      r => r.id !== id
-    )
+    getReminders()
+      .filter(
+        r =>
+          r.id !== id
+      )
   );
 }
+
 
 window.AA_addReminder =
   addReminder;
@@ -978,43 +1307,59 @@ function setupReminderForm() {
   const form =
     rq("#reminderForm");
 
-  if (!form) return;
+  if (!form) {
+    return;
+  }
+
 
   populateCardSelect();
+
   renderReminderList();
 
-  form.onsubmit = e => {
 
-    e.preventDefault();
+  form.onsubmit =
+    e => {
 
-    const time =
-      rq("#remTime").value;
+      e.preventDefault();
 
-    const cardId =
-      rq("#remCard").value;
 
-    if (!time || !cardId) {
+      const time =
+        rq("#remTime").value;
 
-      toast(
-        "Pick a time and a mnemonic."
+
+      const cardId =
+        rq("#remCard").value;
+
+
+      if (
+        !time ||
+        !cardId
+      ) {
+
+        toast(
+          "Pick a time and a mnemonic."
+        );
+
+        return;
+      }
+
+
+      addReminder(
+        time,
+        cardId
       );
 
-      return;
-    }
 
-    addReminder(
-      time,
-      cardId
-    );
+      renderReminderList();
 
-    renderReminderList();
 
-    toast(
-      "Reminder added ✓"
-    );
+      toast(
+        "Reminder added ✓"
+      );
 
-    form.reset();
-  };
+
+      form.reset();
+    };
 }
 
 
@@ -1030,58 +1375,79 @@ function setupNotifPermission() {
   const status =
     rq("#notifStatus");
 
-  if (!btn || !status) {
+
+  if (
+    !btn ||
+    !status
+  ) {
     return;
   }
 
-  const refresh = () => {
 
-    if (!("Notification" in window)) {
+  const refresh =
+    () => {
 
-      status.textContent =
-        "Not supported";
+      if (
+        !("Notification" in window)
+      ) {
 
-      btn.hidden = true;
+        status.textContent =
+          "Not supported";
 
-      return;
-    }
+        btn.hidden =
+          true;
 
-    if (
-      Notification.permission ===
-      "granted"
-    ) {
+        return;
+      }
 
-      status.textContent =
-        "Enabled ✓";
 
-      btn.hidden = true;
+      if (
+        Notification.permission ===
+        "granted"
+      ) {
 
-    } else if (
-      Notification.permission ===
-      "denied"
-    ) {
+        status.textContent =
+          "Enabled ✓";
 
-      status.textContent =
-        "Blocked in browser settings";
+        btn.hidden =
+          true;
 
-      btn.hidden = true;
+      }
 
-    } else {
+      else if (
+        Notification.permission ===
+        "denied"
+      ) {
 
-      status.textContent =
-        "Not enabled";
+        status.textContent =
+          "Blocked in browser settings";
 
-      btn.hidden = false;
-    }
-  };
+        btn.hidden =
+          true;
 
-  btn.onclick = () => {
+      }
 
-    Notification
-      .requestPermission()
-      .then(refresh);
+      else {
 
-  };
+        status.textContent =
+          "Not enabled";
+
+        btn.hidden =
+          false;
+      }
+    };
+
+
+  btn.onclick =
+    () => {
+
+      Notification
+        .requestPermission()
+        .then(
+          refresh
+        );
+    };
+
 
   refresh();
 }
@@ -1099,87 +1465,113 @@ function checkReminders() {
   const today =
     todayKey();
 
+
   const rems =
     getReminders();
 
-  let changed = false;
 
-  rems.forEach(r => {
+  let changed =
+    false;
 
-    if (
-      r.time === now &&
-      r.lastFired !== today
-    ) {
 
-      r.lastFired = today;
-      changed = true;
+  rems.forEach(
+    r => {
 
-      const card =
-        window.AA_findCard(
-          r.cardId
-        );
-
-      if (!card) {
-        return;
-      }
-
-      /*
-       * Browser notification.
-       */
       if (
-        "Notification" in window &&
-        Notification.permission ===
-          "granted"
+        r.time === now &&
+        r.lastFired !== today
       ) {
 
-        try {
+        r.lastFired =
+          today;
 
-          const n =
-            new Notification(
-              "⏰ Time to review: " +
-                card.title,
-              {
-                body:
-                  card.mnemonic,
-                tag:
-                  r.id
-              }
-            );
+        changed =
+          true;
 
-          n.onclick = () => {
 
-            window.focus();
+        const card =
+          window.AA_findCard(
+            r.cardId
+          );
 
-            location.href =
-              "strands.html?card=" +
-              encodeURIComponent(
-                card.id
+
+        if (!card) {
+          return;
+        }
+
+
+        /*
+         * Browser notification
+         */
+
+        if (
+          "Notification" in window &&
+          Notification.permission ===
+            "granted"
+        ) {
+
+          try {
+
+            const n =
+              new Notification(
+                "⏰ Time to review: " +
+                  card.title,
+                {
+                  body:
+                    card.mnemonic,
+
+                  tag:
+                    r.id
+                }
               );
-          };
 
-        } catch (e) {}
-      }
 
-      /*
-       * Only attempt webpage audio when
-       * the page is currently visible.
-       *
-       * If iOS/Android has completely suspended
-       * the webpage, JavaScript cannot guarantee
-       * execution from a normal GitHub Pages site.
-       */
-      if (
-        document.visibilityState ===
-        "visible"
-      ) {
+            n.onclick =
+              () => {
 
-        playRing(card);
+                window.focus();
+
+
+                location.href =
+                  "strands.html?card=" +
+                  encodeURIComponent(
+                    card.id
+                  );
+              };
+
+          } catch (e) {}
+        }
+
+
+        /*
+         * Start ringtone when
+         * the webpage is visible.
+         *
+         * A normal website cannot
+         * guarantee JavaScript
+         * execution after the phone
+         * completely suspends the page.
+         */
+
+        if (
+          document.visibilityState ===
+          "visible"
+        ) {
+
+          playRing(
+            card
+          );
+        }
       }
     }
-  });
+  );
+
 
   if (changed) {
-    saveReminders(rems);
+
+    saveReminders(
+      rems
+    );
   }
 }
 
@@ -1194,16 +1586,25 @@ if (
 ) {
 
   setupChrome();
+
   setupSoundControls();
 }
+
 
 setupReminderForm();
 
 setupNotifPermission();
+
+
+/*
+ * Check every 20 seconds.
+ */
 
 setInterval(
   checkReminders,
   20000
 );
 
+
 checkReminders();
+```
