@@ -1,62 +1,51 @@
 ```javascript
-const rq = s => document.querySelector(s);
+const rq=s=>document.querySelector(s);
+const REM_KEY="aa_reminders";
 
-const REM_KEY = "aa_reminders";
-const SOUND_KEY = "aa_sound_enabled";
-
-function esc(s) {
-  return String(s).replace(/[&<>"']/g, m => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#039;"
+function esc(s){
+  return String(s).replace(/[&<>"']/g,m=>({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#039;"
   }[m]));
 }
 
-function toast(m) {
-  const t = rq("#toast");
-  if (!t) return;
-
-  t.textContent = m;
+function toast(m){
+  const t=rq("#toast");
+  if(!t)return;
+  t.textContent=m;
   t.classList.add("show");
-
   clearTimeout(window.aaToastTimer);
-
-  window.aaToastTimer = setTimeout(
-    () => t.classList.remove("show"),
+  window.aaToastTimer=setTimeout(
+    ()=>t.classList.remove("show"),
     2400
   );
 }
 
-function todayKey() {
-  const x = new Date();
-
+function todayKey(){
+  const x=new Date();
   x.setMinutes(
-    x.getMinutes() -
+    x.getMinutes()-
     x.getTimezoneOffset()
   );
-
-  return x.toISOString().slice(0, 10);
+  return x.toISOString().slice(0,10);
 }
 
-function nowHHMM() {
-  const d = new Date();
-
-  return (
-    String(d.getHours()).padStart(2, "0") +
-    ":" +
-    String(d.getMinutes()).padStart(2, "0")
-  );
+function nowHHMM(){
+  const d=new Date();
+  return String(d.getHours()).padStart(2,"0")+":"+
+         String(d.getMinutes()).padStart(2,"0");
 }
 
-function getReminders() {
+function getReminders(){
   return JSON.parse(
-    localStorage.getItem(REM_KEY) || "[]"
+    localStorage.getItem(REM_KEY)||"[]"
   );
 }
 
-function saveReminders(a) {
+function saveReminders(a){
   localStorage.setItem(
     REM_KEY,
     JSON.stringify(a)
@@ -64,373 +53,312 @@ function saveReminders(a) {
 }
 
 
-// ============================================================
-// SHARED HEADER UI
-// ============================================================
+// ---- Shared header UI (theme + mobile menu), same pattern used on every page ----
 
-function setupChrome() {
+function setupChrome(){
 
-  if (
-    localStorage.getItem("aa_theme") ===
-    "dark"
-  ) {
+  if(
+    localStorage.getItem("aa_theme")==="dark"
+  ){
     document.body.classList.add("dark");
   }
 
   rq("#themeToggle")?.addEventListener(
     "click",
-    () => {
-
-      document.body.classList.toggle(
-        "dark"
-      );
+    ()=>{
+      document.body.classList.toggle("dark");
 
       localStorage.setItem(
         "aa_theme",
-        document.body.classList.contains(
-          "dark"
-        )
-          ? "dark"
-          : "light"
+        document.body.classList.contains("dark")
+          ?"dark"
+          :"light"
       );
     }
   );
 
   rq("#mobileMenu")?.addEventListener(
     "click",
-    () => {
-      rq("#sidebar")?.classList.toggle(
-        "open"
-      );
-    }
+    ()=>rq("#sidebar")?.classList.toggle("open")
   );
 }
 
 
-// ============================================================
-// SOUND SYSTEM
-// ============================================================
+// ---- Reminders page UI (only present on reminders.html) ----
 
-let ringAudio = null;
-let audioCtx = null;
+function populateCardSelect(){
 
-let soundActivated =
-  localStorage.getItem(
-    SOUND_KEY
-  ) === "1";
+  const sel=rq("#remCard");
 
-let ringStopped = false;
+  if(!sel)return;
 
-let ringFallbackTimer = null;
+  const byStrand={};
 
-let alarmTimer = null;
+  window.AA_allCards().forEach(c=>{
+    (byStrand[c.strand]=
+      byStrand[c.strand]||[]
+    ).push(c);
+  });
 
-
-// ============================================================
-// AUDIO CONTEXT
-// ============================================================
-
-function getAudioContext() {
-
-  if (audioCtx) {
-    return audioCtx;
-  }
-
-  const Ctx =
-    window.AudioContext ||
-    window.webkitAudioContext;
-
-  if (!Ctx) {
-    return null;
-  }
-
-  try {
-
-    audioCtx = new Ctx();
-
-    return audioCtx;
-
-  } catch (e) {
-
-    return null;
-  }
+  sel.innerHTML=
+    Object.entries(byStrand)
+      .map(([st,cards])=>
+        `<optgroup label="${esc(st)}">${
+          cards.map(c=>
+            `<option value="${c.id}">
+              ${esc(c.subject)} — ${esc(c.title)}
+            </option>`
+          ).join("")
+        }</optgroup>`
+      )
+      .join("");
 }
 
 
-// ============================================================
-// ACTIVATE SOUND
-// IMPORTANT FOR MOBILE
-// ============================================================
+function renderReminderList(){
 
-async function activateSound(
-  showMessage = true
-) {
+  const list=rq("#reminderList");
 
-  const ctx =
-    getAudioContext();
+  if(!list)return;
 
-  try {
+  const rems=getReminders()
+    .sort((a,b)=>
+      a.time.localeCompare(b.time)
+    );
 
-    if (
-      ctx &&
-      ctx.state === "suspended"
-    ) {
-      await ctx.resume();
-    }
+  list.innerHTML=
+    rems.length
+      ?rems.map(r=>{
 
-  } catch (e) {}
+        const card=
+          window.AA_findCard(r.cardId);
 
+        return `
+          <div class="list-row">
 
-  /*
-   * Create the audio element during
-   * a user interaction.
-   */
+            <span class="list-dot"></span>
 
-  try {
+            <div class="content">
 
-    if (!ringAudio) {
+              <strong>
+                ${esc(r.time)}
+              </strong>
 
-      ringAudio =
-        new Audio();
+              <span>
+                ${
+                  card
+                    ?esc(
+                      card.subject+
+                      " — "+
+                      card.title
+                    )
+                    :"Mnemonic not found"
+                }
+              </span>
 
-      ringAudio.preload =
-        "auto";
+            </div>
 
-      ringAudio.playsInline =
-        true;
+            <button
+              class="ghost-btn"
+              data-test="${r.id}"
+            >
+              ▶ Test
+            </button>
 
-      ringAudio.setAttribute(
-        "playsinline",
-        ""
-      );
+            <button
+              class="ghost-btn"
+              data-del="${r.id}"
+            >
+              Remove
+            </button>
 
-      ringAudio.setAttribute(
-        "webkit-playsinline",
-        ""
-      );
-    }
+          </div>
+        `;
 
-    const previousSrc =
-      ringAudio.src;
-
-
-    /*
-     * Tiny silent WAV used only
-     * to unlock the audio element.
-     */
-
-    ringAudio.src =
-      "data:audio/wav;base64," +
-      "UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAAA";
-
-    ringAudio.volume =
-      0.001;
-
-    const p =
-      ringAudio.play();
-
-    if (p && p.then) {
-      await p.catch(() => {});
-    }
-
-    ringAudio.pause();
-
-    try {
-      ringAudio.currentTime = 0;
-    } catch (e) {}
-
-    ringAudio.volume = 1;
-
-    if (previousSrc) {
-      ringAudio.src =
-        previousSrc;
-    }
-
-  } catch (e) {}
+      }).join("")
+      :`<div class="empty">
+          No reminders yet. Add your first review time →
+        </div>`;
 
 
-  soundActivated = true;
+  document
+    .querySelectorAll("[data-del]")
+    .forEach(b=>
+      b.onclick=()=>{
+        saveReminders(
+          getReminders()
+            .filter(
+              r=>r.id!==b.dataset.del
+            )
+        );
 
-  localStorage.setItem(
-    SOUND_KEY,
-    "1"
+        renderReminderList();
+
+        toast("Reminder removed");
+      }
+    );
+
+
+  document
+    .querySelectorAll("[data-test]")
+    .forEach(b=>
+      b.onclick=()=>{
+
+        const r=
+          getReminders()
+            .find(
+              x=>x.id===b.dataset.test
+            );
+
+        const card=
+          r&&window.AA_findCard(r.cardId);
+
+        if(card){
+          playRing(card);
+        }else{
+          toast("Mnemonic not found");
+        }
+      }
+    );
+}
+
+
+function addReminder(time,cardId){
+
+  const rems=getReminders();
+
+  const r={
+    id:crypto.randomUUID(),
+    time,
+    cardId,
+    lastFired:""
+  };
+
+  rems.push(r);
+
+  saveReminders(rems);
+
+  return r;
+}
+
+
+function deleteReminder(id){
+
+  saveReminders(
+    getReminders()
+      .filter(r=>r.id!==id)
   );
-
-  updateSoundUI();
-
-  if (showMessage) {
-    toast(
-      "🔊 Study ringtone activated"
-    );
-  }
-
-  return true;
 }
 
-
-// ============================================================
-// SOUND UI
-// ============================================================
-
-function updateSoundUI() {
-
-  const btn =
-    rq("#aaSoundBtn");
-
-  const status =
-    rq("#aaSoundStatus");
+window.AA_addReminder=addReminder;
+window.AA_deleteReminder=deleteReminder;
 
 
-  if (btn) {
+function setupReminderForm(){
 
-    btn.textContent =
-      soundActivated
-        ? "🔊 Sound Ready"
-        : "🔔 Activate Sound";
+  const form=rq("#reminderForm");
 
-    btn.setAttribute(
-      "aria-pressed",
-      soundActivated
-        ? "true"
-        : "false"
-    );
-  }
+  if(!form)return;
 
+  populateCardSelect();
+  renderReminderList();
 
-  if (status) {
+  form.onsubmit=e=>{
 
-    status.textContent =
-      soundActivated
-        ? "Sound ready ✓"
-        : "Tap Activate Sound to enable ringtone";
-  }
-}
+    e.preventDefault();
 
+    const time=rq("#remTime").value;
+    const cardId=rq("#remCard").value;
 
-// ============================================================
-// SOUND CONTROLS
-// ============================================================
-
-function setupSoundControls() {
-
-  if (
-    document.body.dataset.page !==
-    "reminders"
-  ) {
-    return;
-  }
-
-
-  const host =
-    rq(".top-actions") ||
-    rq(".topbar");
-
-
-  if (
-    host &&
-    !rq("#aaSoundControls")
-  ) {
-
-    const wrap =
-      document.createElement(
-        "div"
-      );
-
-    wrap.id =
-      "aaSoundControls";
-
-    wrap.style.display =
-      "flex";
-
-    wrap.style.alignItems =
-      "center";
-
-    wrap.style.gap =
-      "7px";
-
-
-    const status =
-      document.createElement(
-        "span"
-      );
-
-    status.id =
-      "aaSoundStatus";
-
-    status.className =
-      "pill";
-
-
-    if (
-      window.innerWidth <= 760
-    ) {
-      status.style.display =
-        "none";
-    } else {
-      status.style.display =
-        "inline-flex";
+    if(!time||!cardId){
+      toast("Pick a time and a mnemonic.");
+      return;
     }
 
+    addReminder(time,cardId);
 
-    const btn =
-      document.createElement(
-        "button"
-      );
+    renderReminderList();
 
-    btn.id =
-      "aaSoundBtn";
+    toast("Reminder added ✓");
 
-    btn.className =
-      "ghost-btn";
-
-    btn.type =
-      "button";
-
-    btn.title =
-      "Enable reminder ringtone on this device";
-
-    btn.onclick =
-      () => activateSound(true);
+    form.reset();
+  };
+}
 
 
-    wrap.appendChild(status);
+function setupNotifPermission(){
 
-    wrap.appendChild(btn);
+  const btn=rq("#enableNotifs");
+  const status=rq("#notifStatus");
 
-    host.prepend(wrap);
-  }
+  if(!btn||!status)return;
 
+  const refresh=()=>{
 
-  updateSoundUI();
+    if(!("Notification" in window)){
+      status.textContent="Not supported";
+      btn.hidden=true;
+      return;
+    }
+
+    if(Notification.permission==="granted"){
+      status.textContent="Enabled ✓";
+      btn.hidden=true;
+    }
+
+    else if(Notification.permission==="denied"){
+      status.textContent=
+        "Blocked in browser settings";
+      btn.hidden=true;
+    }
+
+    else{
+      status.textContent="Not enabled";
+      btn.hidden=false;
+    }
+  };
+
+  btn.onclick=
+    ()=>Notification
+      .requestPermission()
+      .then(refresh);
+
+  refresh();
 }
 
 
 // ============================================================
-// RINGING OVERLAY
+// RINGING SYSTEM
+// ============================================================
+//
+// The original version did:
+//
+//   3 beeps
+//      ↓
+//   play card.audio on loop
+//
+// The corrected version does:
+//
+//   continuous ringtone
+//      ↓
+//   keeps ringing
+//      ↓
+//   STOP button
+//
+// The mnemonic audio is optional and plays separately.
 // ============================================================
 
-function ensureOverlay() {
 
-  if (
-    rq("#aaRingOverlay")
-  ) {
-    return;
-  }
+function ensureOverlay(){
 
+  if(rq("#aaRingOverlay"))return;
 
-  const div =
-    document.createElement(
-      "div"
-    );
+  const div=document.createElement("div");
 
-  div.id =
-    "aaRingOverlay";
+  div.id="aaRingOverlay";
+  div.className="ring-overlay";
 
-  div.className =
-    "ring-overlay";
-
-
-  div.innerHTML = `
+  div.innerHTML=`
     <div class="ring-card">
 
       <p class="eyebrow">
@@ -462,1149 +390,457 @@ function ensureOverlay() {
     </div>
   `;
 
+  document.body.appendChild(div);
 
-  document.body.appendChild(
-    div
-  );
-
-
-  rq("#ringStop").onclick =
-    stopRing;
+  rq("#ringStop").onclick=stopRing;
 }
 
 
-// ============================================================
-// CONTINUOUS ALARM
-//
-// BEEP-BEEP
-// pause
-// BEEP-BEEP
-// pause
-// BEEP-BEEP
-// ...
-//
-// Continues until STOP.
-// ============================================================
+// ---- Persistent AudioContext ----
 
-function startContinuousAlarm() {
+let ringContext=null;
 
-  stopContinuousAlarm();
+function getRingContext(){
+
+  if(ringContext){
+    return ringContext;
+  }
+
+  const Ctx=
+    window.AudioContext||
+    window.webkitAudioContext;
+
+  if(!Ctx){
+    return null;
+  }
+
+  try{
+    ringContext=new Ctx();
+    return ringContext;
+  }catch(e){
+    console.warn(
+      "AudioContext unavailable",
+      e
+    );
+    return null;
+  }
+}
 
 
-  const ctx =
-    getAudioContext();
+// ---- Continuous ringtone state ----
 
-  if (!ctx) {
+let ringAudio=null;
+let ringStopped=false;
+let ringTimer=null;
+
+
+// ---- Create one beep ----
+
+function playOneBeep(frequency){
+
+  const ctx=getRingContext();
+
+  if(!ctx||ringStopped){
     return;
   }
 
+  try{
 
-  try {
-
-    if (
-      ctx.state ===
-      "suspended"
-    ) {
-      ctx.resume().catch(
-        () => {}
-      );
+    if(ctx.state==="suspended"){
+      ctx.resume().catch(()=>{});
     }
 
+    const osc=
+      ctx.createOscillator();
 
-    let step = 0;
+    const gain=
+      ctx.createGain();
 
+    osc.type="sine";
 
-    const beep = () => {
+    osc.frequency.value=
+      frequency;
 
-      if (ringStopped) {
-        return;
-      }
+    gain.gain.setValueAtTime(
+      0.0001,
+      ctx.currentTime
+    );
 
+    gain.gain.linearRampToValueAtTime(
+      0.30,
+      ctx.currentTime+0.025
+    );
 
-      try {
+    gain.gain.linearRampToValueAtTime(
+      0.0001,
+      ctx.currentTime+0.28
+    );
 
-        const osc =
-          ctx.createOscillator();
+    osc.connect(gain);
 
-        const gain =
-          ctx.createGain();
+    gain.connect(
+      ctx.destination
+    );
 
+    osc.start();
 
-        /*
-         * Alternate between
-         * two frequencies.
-         */
+    osc.stop(
+      ctx.currentTime+0.30
+    );
 
-        osc.type =
-          "sine";
-
-        osc.frequency.value =
-          step % 2 === 0
-            ? 880
-            : 660;
-
-
-        /*
-         * Fade the beep in/out
-         * so it sounds cleaner.
-         */
-
-        gain.gain.setValueAtTime(
-          0.0001,
-          ctx.currentTime
-        );
-
-        gain.gain.linearRampToValueAtTime(
-          0.34,
-          ctx.currentTime + 0.025
-        );
-
-        gain.gain.linearRampToValueAtTime(
-          0.0001,
-          ctx.currentTime + 0.30
-        );
-
-
-        osc.connect(gain);
-
-        gain.connect(
-          ctx.destination
-        );
-
-
-        osc.start();
-
-
-        osc.stop(
-          ctx.currentTime + 0.32
-        );
-
-
-        step++;
-
-      } catch (e) {}
-    };
-
-
-    /*
-     * BEEP
-     */
-
-    beep();
-
-
-    /*
-     * Second BEEP
-     */
-
-    alarmTimer =
-      setTimeout(() => {
-
-        if (ringStopped) {
-          stopContinuousAlarm();
-          return;
-        }
-
-        beep();
-
-
-        /*
-         * Wait before starting
-         * the next BEEP-BEEP cycle.
-         */
-
-        alarmTimer =
-          setTimeout(() => {
-
-            if (ringStopped) {
-              stopContinuousAlarm();
-              return;
-            }
-
-            beep();
-
-
-            alarmTimer =
-              setTimeout(
-                () => {
-
-                  if (
-                    !ringStopped
-                  ) {
-                    startContinuousAlarm();
-                  }
-
-                },
-                850
-              );
-
-          }, 180);
-
-      }, 180);
-
-  } catch (e) {
-
+  }catch(e){
     console.warn(
-      "Alarm could not start:",
+      "Could not play alarm beep",
       e
     );
   }
 }
 
 
-// ============================================================
-// STOP CONTINUOUS ALARM
-// ============================================================
+// ---- Continuous ringtone ----
 
-function stopContinuousAlarm() {
+function startContinuousAlarm(){
 
-  if (alarmTimer) {
+  stopContinuousAlarm();
 
-    clearTimeout(
-      alarmTimer
+  const ctx=getRingContext();
+
+  if(!ctx){
+    return;
+  }
+
+  ringStopped=false;
+
+  let step=0;
+
+
+  const pattern=()=>{
+
+    if(ringStopped){
+      return;
+    }
+
+
+    // First beep
+    playOneBeep(
+      step%2===0
+        ?880
+        :660
     );
 
-    alarmTimer =
-      null;
+    step++;
+
+
+    // Second beep
+    ringTimer=setTimeout(()=>{
+
+      if(ringStopped){
+        return;
+      }
+
+      playOneBeep(
+        step%2===0
+          ?880
+          :660
+      );
+
+      step++;
+
+
+      // Pause, then repeat
+      ringTimer=setTimeout(
+        pattern,
+        850
+      );
+
+    },180);
+  };
+
+
+  pattern();
+}
+
+
+// ---- Stop ringtone timer ----
+
+function stopContinuousAlarm(){
+
+  if(ringTimer){
+
+    clearTimeout(
+      ringTimer
+    );
+
+    ringTimer=null;
   }
 }
 
 
-// ============================================================
-// SPEECH FALLBACK
-// ============================================================
+// ---- Speech fallback ----
 
-function speakRingOnce(card) {
+function speakRingOnce(card){
 
-  if (
+  if(
     !("speechSynthesis" in window)
-  ) {
+  ){
     return;
   }
 
-
   speechSynthesis.cancel();
 
-
-  const u =
+  const u=
     new SpeechSynthesisUtterance(
       `${card.mnemonic}. ${card.fact}`
     );
 
+  u.rate=.95;
 
-  u.rate =
-    0.95;
+  u.onend=()=>{
 
-
-  u.onend = () => {
-
-    if (
+    if(
       !ringStopped &&
       rq("#aaRingOverlay")
-        ?.classList.contains(
-          "show"
-        )
-    ) {
-
-      speakRingOnce(
-        card
-      );
+        ?.classList.contains("show")
+    ){
+      speakRingOnce(card);
     }
   };
 
-
-  u.onerror = () => {
-
-    if (!ringStopped) {
-
-      ringFallbackTimer =
-        setTimeout(
-          () =>
-            speakRingOnce(
-              card
-            ),
-          500
-        );
-    }
-  };
-
-
-  speechSynthesis.speak(
-    u
-  );
+  speechSynthesis.speak(u);
 }
 
 
-// ============================================================
-// LOAD MNEMONIC AUDIO
-// ============================================================
+// ---- Play reminder ----
 
-function loadRingAudio(src) {
-
-  if (!src) {
-    return null;
-  }
-
-
-  if (!ringAudio) {
-
-    ringAudio =
-      new Audio();
-
-    ringAudio.preload =
-      "auto";
-
-    ringAudio.playsInline =
-      true;
-
-    ringAudio.setAttribute(
-      "playsinline",
-      ""
-    );
-
-    ringAudio.setAttribute(
-      "webkit-playsinline",
-      ""
-    );
-  }
-
-
-  try {
-
-    ringAudio.pause();
-
-    ringAudio.currentTime =
-      0;
-
-  } catch (e) {}
-
-
-  ringAudio.src =
-    src;
-
-  /*
-   * The mnemonic audio itself
-   * does NOT loop anymore.
-   *
-   * The alarm handles the loop.
-   */
-
-  ringAudio.loop =
-    false;
-
-  ringAudio.volume =
-    1;
-
-
-  return ringAudio;
-}
-
-
-// ============================================================
-// PLAY RING
-// ============================================================
-
-async function playRing(card) {
+function playRing(card){
 
   ensureOverlay();
 
-
-  rq("#ringTitle").textContent =
+  rq("#ringTitle").textContent=
     card.title;
 
-
-  rq("#ringMnemonic").textContent =
+  rq("#ringMnemonic").textContent=
     card.mnemonic;
 
-
-  rq("#ringFact").textContent =
+  rq("#ringFact").textContent=
     card.fact;
 
-
   rq("#aaRingOverlay")
-    .classList.add(
-      "show"
-    );
+    .classList.add("show");
+
+  ringStopped=false;
 
 
-  ringStopped =
-    false;
-
-
-  clearTimeout(
-    ringFallbackTimer
-  );
-
-
-  if (
+  if(
     "speechSynthesis" in window
-  ) {
+  ){
     speechSynthesis.cancel();
   }
 
 
   /*
-   * Make sure mobile sound
-   * has been initialized.
+   * Stop any previous mnemonic audio.
    */
 
-  if (!soundActivated) {
+  if(ringAudio){
 
-    await activateSound(
-      false
-    );
-  }
-
-
-  /*
-   * Stop previous audio.
-   */
-
-  stopContinuousAlarm();
-
-
-  if (ringAudio) {
-
-    try {
-
+    try{
       ringAudio.pause();
-
-      ringAudio.currentTime =
-        0;
-
-    } catch (e) {}
+      ringAudio.currentTime=0;
+    }catch(e){}
   }
 
 
   /*
-   * START THE CONTINUOUS RINGTONE.
-   *
-   * This keeps running until
-   * stopRing() is called.
+   * Start the continuous ringtone.
    */
 
   startContinuousAlarm();
 
 
   /*
-   * Play the mnemonic audio once
-   * if the card has an audio file.
+   * Play the mnemonic audio once.
    *
-   * If this fails, the ringtone
-   * still continues.
+   * IMPORTANT:
+   * It is no longer responsible
+   * for keeping the ringtone alive.
    */
 
-  if (card.audio) {
+  if(card.audio){
 
-    const audio =
-      loadRingAudio(
-        card.audio
+    try{
+
+      ringAudio=
+        new Audio(card.audio);
+
+      ringAudio.loop=false;
+
+      ringAudio.preload="auto";
+
+      ringAudio.playsInline=true;
+
+      ringAudio.setAttribute(
+        "playsinline",
+        ""
       );
 
+      ringAudio.setAttribute(
+        "webkit-playsinline",
+        ""
+      );
 
-    if (audio) {
+      ringAudio.onerror=()=>{
+        /*
+         * If audio fails,
+         * keep the ringtone going.
+         */
+        speakRingOnce(card);
+      };
 
-      audio.onerror =
-        () => {
+      const p=
+        ringAudio.play();
 
-          console.warn(
-            "Mnemonic audio could not be played."
-          );
-        };
+      if(p&&p.catch){
+        p.catch(
+          ()=>speakRingOnce(card)
+        );
+      }
 
+    }catch(e){
 
-      try {
-
-        const p =
-          audio.play();
-
-
-        if (
-          p &&
-          p.catch
-        ) {
-
-          p.catch(
-            () => {}
-          );
-        }
-
-      } catch (e) {}
+      speakRingOnce(card);
     }
   }
 }
 
 
-// ============================================================
-// STOP EVERYTHING
-// ============================================================
+// ---- Stop everything ----
 
-function stopRing() {
+function stopRing(){
 
-  ringStopped =
-    true;
-
-
-  /*
-   * Stop continuous ringtone.
-   */
+  ringStopped=true;
 
   stopContinuousAlarm();
 
 
-  /*
-   * Stop speech.
-   */
-
-  clearTimeout(
-    ringFallbackTimer
-  );
-
-
-  if (
+  if(
     "speechSynthesis" in window
-  ) {
-
+  ){
     speechSynthesis.cancel();
   }
 
 
-  /*
-   * Stop mnemonic audio.
-   */
+  if(ringAudio){
 
-  if (ringAudio) {
-
-    try {
-
+    try{
       ringAudio.pause();
-
-      ringAudio.currentTime =
-        0;
-
-    } catch (e) {}
+      ringAudio.currentTime=0;
+    }catch(e){}
   }
 
-
-  /*
-   * Hide alarm overlay.
-   */
 
   rq("#aaRingOverlay")
-    ?.classList.remove(
-      "show"
-    );
+    ?.classList.remove("show");
 }
 
 
-// ============================================================
-// POPULATE MNEMONIC SELECT
-// ============================================================
+// ---- The checker: runs on every page, fires reminders whose time has arrived ----
 
-function populateCardSelect() {
+function checkReminders(){
 
-  const sel =
-    rq("#remCard");
+  const now=nowHHMM();
+  const today=todayKey();
 
-  if (!sel) {
-    return;
-  }
+  const rems=getReminders();
+
+  let changed=false;
 
 
-  const byStrand =
-    {};
+  rems.forEach(r=>{
+
+    if(
+      r.time===now &&
+      r.lastFired!==today
+    ){
+
+      r.lastFired=today;
+
+      changed=true;
 
 
-  window
-    .AA_allCards()
-    .forEach(c => {
-
-      (
-        byStrand[c.strand] =
-          byStrand[c.strand] ||
-          []
-      ).push(c);
-
-    });
+      const card=
+        window.AA_findCard(
+          r.cardId
+        );
 
 
-  sel.innerHTML =
-    Object.entries(
-      byStrand
-    )
-      .map(
-        ([st, cards]) =>
-
-          `<optgroup label="${esc(st)}">
-            ${cards
-              .map(
-                c =>
-                  `<option value="${c.id}">
-                    ${esc(c.subject)} — ${esc(c.title)}
-                  </option>`
-              )
-              .join("")}
-          </optgroup>`
-      )
-      .join("");
-}
-
-
-// ============================================================
-// RENDER REMINDER LIST
-// ============================================================
-
-function renderReminderList() {
-
-  const list =
-    rq("#reminderList");
-
-  if (!list) {
-    return;
-  }
-
-
-  const rems =
-    getReminders()
-      .sort(
-        (a, b) =>
-          a.time.localeCompare(
-            b.time
-          )
-      );
-
-
-  list.innerHTML =
-    rems.length
-
-      ? rems
-          .map(r => {
-
-            const card =
-              window.AA_findCard(
-                r.cardId
-              );
-
-
-            return `
-              <div class="list-row">
-
-                <span
-                  class="list-dot"
-                ></span>
-
-                <div class="content">
-
-                  <strong>
-                    ${esc(r.time)}
-                  </strong>
-
-                  <span>
-                    ${
-                      card
-                        ? esc(
-                            card.subject +
-                            " — " +
-                            card.title
-                          )
-                        : "Mnemonic not found"
-                    }
-                  </span>
-
-                </div>
-
-                <button
-                  class="ghost-btn"
-                  data-test="${r.id}"
-                  type="button"
-                >
-                  ▶ Test
-                </button>
-
-                <button
-                  class="ghost-btn"
-                  data-del="${r.id}"
-                  type="button"
-                >
-                  Remove
-                </button>
-
-              </div>
-            `;
-
-          })
-          .join("")
-
-      : `
-          <div class="empty">
-            No reminders yet.
-            Add your first review time →
-          </div>
-        `;
-
-
-  /*
-   * Remove buttons
-   */
-
-  document
-    .querySelectorAll(
-      "[data-del]"
-    )
-    .forEach(
-      b => {
-
-        b.onclick =
-          () => {
-
-            saveReminders(
-              getReminders()
-                .filter(
-                  r =>
-                    r.id !==
-                    b.dataset.del
-                )
-            );
-
-
-            renderReminderList();
-
-
-            toast(
-              "Reminder removed"
-            );
-          };
+      if(!card){
+        return;
       }
-    );
 
 
-  /*
-   * Test ringtone buttons
-   */
+      if(
+        "Notification" in window &&
+        Notification.permission==="granted"
+      ){
 
-  document
-    .querySelectorAll(
-      "[data-test]"
-    )
-    .forEach(
-      b => {
-
-        b.onclick =
-          () => {
-
-            const r =
-              getReminders()
-                .find(
-                  x =>
-                    x.id ===
-                    b.dataset.test
-                );
-
-
-            const card =
-              r &&
-              window.AA_findCard(
-                r.cardId
-              );
-
-
-            if (card) {
-
-              /*
-               * Because this is a
-               * direct button click,
-               * mobile browsers are
-               * more likely to permit
-               * audio.
-               */
-
-              playRing(
-                card
-              );
-
-            } else {
-
-              toast(
-                "Mnemonic not found"
-              );
+        const n=
+          new Notification(
+            "⏰ Time to review: "+
+            card.title,
+            {
+              body:card.mnemonic,
+              tag:r.id
             }
-          };
-      }
-    );
-}
-
-
-// ============================================================
-// ADD REMINDER
-// ============================================================
-
-function addReminder(
-  time,
-  cardId
-) {
-
-  const rems =
-    getReminders();
-
-
-  const r = {
-
-    id:
-      crypto.randomUUID(),
-
-    time,
-
-    cardId,
-
-    lastFired:
-      ""
-  };
-
-
-  rems.push(r);
-
-
-  saveReminders(
-    rems
-  );
-
-
-  return r;
-}
-
-
-// ============================================================
-// DELETE REMINDER
-// ============================================================
-
-function deleteReminder(
-  id
-) {
-
-  saveReminders(
-    getReminders()
-      .filter(
-        r =>
-          r.id !== id
-      )
-  );
-}
-
-
-window.AA_addReminder =
-  addReminder;
-
-window.AA_deleteReminder =
-  deleteReminder;
-
-
-// ============================================================
-// REMINDER FORM
-// ============================================================
-
-function setupReminderForm() {
-
-  const form =
-    rq("#reminderForm");
-
-  if (!form) {
-    return;
-  }
-
-
-  populateCardSelect();
-
-  renderReminderList();
-
-
-  form.onsubmit =
-    e => {
-
-      e.preventDefault();
-
-
-      const time =
-        rq("#remTime").value;
-
-
-      const cardId =
-        rq("#remCard").value;
-
-
-      if (
-        !time ||
-        !cardId
-      ) {
-
-        toast(
-          "Pick a time and a mnemonic."
-        );
-
-        return;
-      }
-
-
-      addReminder(
-        time,
-        cardId
-      );
-
-
-      renderReminderList();
-
-
-      toast(
-        "Reminder added ✓"
-      );
-
-
-      form.reset();
-    };
-}
-
-
-// ============================================================
-// NOTIFICATION PERMISSION
-// ============================================================
-
-function setupNotifPermission() {
-
-  const btn =
-    rq("#enableNotifs");
-
-  const status =
-    rq("#notifStatus");
-
-
-  if (
-    !btn ||
-    !status
-  ) {
-    return;
-  }
-
-
-  const refresh =
-    () => {
-
-      if (
-        !("Notification" in window)
-      ) {
-
-        status.textContent =
-          "Not supported";
-
-        btn.hidden =
-          true;
-
-        return;
-      }
-
-
-      if (
-        Notification.permission ===
-        "granted"
-      ) {
-
-        status.textContent =
-          "Enabled ✓";
-
-        btn.hidden =
-          true;
-
-      }
-
-      else if (
-        Notification.permission ===
-        "denied"
-      ) {
-
-        status.textContent =
-          "Blocked in browser settings";
-
-        btn.hidden =
-          true;
-
-      }
-
-      else {
-
-        status.textContent =
-          "Not enabled";
-
-        btn.hidden =
-          false;
-      }
-    };
-
-
-  btn.onclick =
-    () => {
-
-      Notification
-        .requestPermission()
-        .then(
-          refresh
-        );
-    };
-
-
-  refresh();
-}
-
-
-// ============================================================
-// REMINDER CHECKER
-// ============================================================
-
-function checkReminders() {
-
-  const now =
-    nowHHMM();
-
-  const today =
-    todayKey();
-
-
-  const rems =
-    getReminders();
-
-
-  let changed =
-    false;
-
-
-  rems.forEach(
-    r => {
-
-      if (
-        r.time === now &&
-        r.lastFired !== today
-      ) {
-
-        r.lastFired =
-          today;
-
-        changed =
-          true;
-
-
-        const card =
-          window.AA_findCard(
-            r.cardId
           );
 
 
-        if (!card) {
-          return;
-        }
+        n.onclick=()=>{
+
+          window.focus();
+
+          location.href=
+            "strands.html?card="+
+            encodeURIComponent(
+              card.id
+            );
+        };
+      }
 
 
-        /*
-         * Browser notification
-         */
-
-        if (
-          "Notification" in window &&
-          Notification.permission ===
-            "granted"
-        ) {
-
-          try {
-
-            const n =
-              new Notification(
-                "⏰ Time to review: " +
-                  card.title,
-                {
-                  body:
-                    card.mnemonic,
-
-                  tag:
-                    r.id
-                }
-              );
-
-
-            n.onclick =
-              () => {
-
-                window.focus();
-
-
-                location.href =
-                  "strands.html?card=" +
-                  encodeURIComponent(
-                    card.id
-                  );
-              };
-
-          } catch (e) {}
-        }
-
-
-        /*
-         * Start ringtone when
-         * the webpage is visible.
-         *
-         * A normal website cannot
-         * guarantee JavaScript
-         * execution after the phone
-         * completely suspends the page.
-         */
-
-        if (
-          document.visibilityState ===
-          "visible"
-        ) {
-
-          playRing(
-            card
-          );
-        }
+      if(
+        document.visibilityState===
+        "visible"
+      ){
+        playRing(card);
       }
     }
-  );
+  });
 
 
-  if (changed) {
-
-    saveReminders(
-      rems
-    );
+  if(changed){
+    saveReminders(rems);
   }
 }
 
 
-// ============================================================
-// INITIALIZATION
-// ============================================================
+// ---- Initialization ----
 
-if (
-  document.body.dataset.page ===
+if(
+  document.body.dataset.page===
   "reminders"
-) {
-
+){
   setupChrome();
-
-  setupSoundControls();
 }
-
 
 setupReminderForm();
 
 setupNotifPermission();
 
-
-/*
- * Check every 20 seconds.
- */
-
 setInterval(
   checkReminders,
   20000
 );
-
 
 checkReminders();
 ```
