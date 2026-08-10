@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>AcademiAlert — Notes & To-Do</title><link rel="stylesheet" href="css/style.css"></head>
+<body data-page="notes">
+<div class="app-shell"><aside class="sidebar" id="sidebar">
+<div class="brand"><div class="brand-mark">A</div><div><strong>AcademiAlert</strong><span>Study smarter</span></div></div>
+<nav class="nav"><a class="nav-link" href="index.html"><span>⌂</span> Dashboard</a><a class="nav-link" href="strands.html"><span>◈</span> Strands & Mnemonics</a><a class="nav-link" href="reminders.html"><span>⏰</span> Reminders</a><a class="nav-link" href="future-lessons.html"><span>🗓</span> Future Lessons</a><a class="nav-link" href="schedule.html"><span>▦</span> Plan My Week</a><a class="nav-link active" href="notes.html"><span>✓</span> Notes & To-Do</a></nav>
+<div class="sidebar-tip"><span>📝</span><div><b>Clear your head</b><p>Write it down so you can focus on what matters next.</p></div></div><button class="sidebar-toggle" id="themeToggle" type="button">◐ <span>Toggle appearance</span></button>
+</aside><main class="main">
+<header class="topbar"><button class="mobile-menu" id="mobileMenu">☰</button><div><p class="eyebrow">CAPTURE & COMPLETE</p><h1>Notes & To-Do</h1></div><button class="primary-btn small" id="newNoteBtn">＋ New note</button></header>
+<section class="notes-layout">
+<div class="notes-main"><div class="notes-toolbar"><div class="segmented"><button class="filter active" data-filter="all">All</button><button class="filter" data-filter="active">Active</button><button class="filter" data-filter="done">Done</button></div><input class="inline-search" id="noteSearch" placeholder="Search notes..."></div><div id="notesList" class="notes-list"></div></div>
+<aside class="note-editor panel"><p class="eyebrow">QUICK NOTE</p><h3>Write something down</h3><form id="noteForm"><input id="noteTitle" placeholder="Title (optional)"><textarea id="noteBody" placeholder="Ideas, reminders, review points..."></textarea><label>Type<select id="noteType"><option value="note">Note</option><option value="task">Task (to-do)</option></select></label><div class="editor-actions"><button class="ghost-btn" type="button" id="clearNote">Clear</button><button class="primary-btn" type="submit">Save note</button></div></form></aside>
+</section><footer>AcademiAlert <span>•</span> One list. Less mental clutter.</footer>
+</main></div><div class="toast" id="toast"></div><script src="js/notes.js"></script><script src="js/mnemonic-data.js"></script><script src="js/reminders.js"></script></body></html>

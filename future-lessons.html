@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>AcademiAlert — Future Lessons</title><link rel="stylesheet" href="css/style.css"></head>
+<body data-page="future-lessons">
+<div class="app-shell"><aside class="sidebar" id="sidebar">
+<div class="brand"><div class="brand-mark">A</div><div><strong>AcademiAlert</strong><span>Study smarter</span></div></div>
+<nav class="nav">
+<a class="nav-link" href="index.html"><span>⌂</span> Dashboard</a>
+<a class="nav-link" href="strands.html"><span>◈</span> Strands & Mnemonics</a>
+<a class="nav-link" href="reminders.html"><span>⏰</span> Reminders</a>
+<a class="nav-link active" href="future-lessons.html"><span>🗓</span> Future Lessons</a>
+<a class="nav-link" href="schedule.html"><span>▦</span> Plan My Week</a>
+<a class="nav-link" href="notes.html"><span>✓</span> Notes & To-Do</a>
+</nav>
+<div class="sidebar-tip"><span>🗓</span><div><b>Plan ahead</b><p>Queue up what you want to study next — AcademiAlert sets the rest up for you.</p></div></div>
+<button class="sidebar-toggle" id="themeToggle" type="button">◐ <span>Toggle appearance</span></button>
+</aside>
+<main class="main">
+<header class="topbar"><button class="mobile-menu" id="mobileMenu">☰</button><div><p class="eyebrow">STUDY QUEUE</p><h1>Future Lessons</h1></div></header>
+
+<p style="font-size:12px;color:var(--muted);max-width:640px;margin:-14px 0 20px">Add a topic you want to study soon. AcademiAlert will generate a starter mnemonic on the Strands page, a study entry on AI Lessons, a deadline on your weekly schedule, and a daily reminder — all automatically.</p>
+
+<section class="notes-layout">
+  <div class="notes-main">
+    <div id="futureLessonsFullList" class="notes-list"></div>
+  </div>
+  <aside class="note-editor panel">
+    <p class="eyebrow">NEW TOPIC</p><h3>Add Future Lesson</h3>
+    <form id="futureLessonForm">
+      <label>Topic<input id="flTopic" required placeholder="e.g. Photosynthesis"></label>
+      <div class="form-row">
+        <label>Subject<input id="flSubject" required placeholder="e.g. Biology"></label>
+        <label>Strand<select id="flStrand"><option value="STEM">STEM</option><option value="ABM">ABM</option><option value="GAS">GAS</option></select></label>
+      </div>
+      <div class="form-row">
+        <label>Target date<input id="flDate" type="date" required></label>
+        <label>Priority<select id="flPriority"><option value="High">High</option><option value="Medium" selected>Medium</option><option value="Low">Low</option></select></label>
+      </div>
+      <label>Notes<textarea id="flNotes" placeholder="Anything specific you want to remember to cover..."></textarea></label>
+      <div class="editor-actions"><button class="primary-btn full" type="submit">Add Future Lesson</button></div>
+    </form>
+  </aside>
+</section>
+<footer>AcademiAlert <span>•</span> Future you will thank present you.</footer>
+</main></div>
+<div class="toast" id="toast"></div>
+<script src="js/mnemonic-data.js"></script>
+<script src="js/reminders.js"></script>
+<script src="js/future-lessons.js"></script>
+</body></html>

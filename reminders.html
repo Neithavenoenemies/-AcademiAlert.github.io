@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>AcademiAlert — Reminders</title><link rel="stylesheet" href="css/style.css"></head>
+<body data-page="reminders">
+<div class="app-shell"><aside class="sidebar" id="sidebar">
+<div class="brand"><div class="brand-mark">A</div><div><strong>AcademiAlert</strong><span>Study smarter</span></div></div>
+<nav class="nav">
+<a class="nav-link" href="index.html"><span>⌂</span> Dashboard</a>
+<a class="nav-link" href="strands.html"><span>◈</span> Strands & Mnemonics</a>
+<a class="nav-link active" href="reminders.html"><span>⏰</span> Reminders</a>
+<a class="nav-link" href="future-lessons.html"><span>🗓</span> Future Lessons</a>
+<a class="nav-link" href="schedule.html"><span>▦</span> Plan My Week</a>
+<a class="nav-link" href="notes.html"><span>✓</span> Notes & To-Do</a>
+</nav>
+<div class="sidebar-tip"><span>⏰</span><div><b>Set it and forget it</b><p>Pick a few review times and let the mnemonic find you.</p></div></div>
+<button class="sidebar-toggle" id="themeToggle" type="button">◐ <span>Toggle appearance</span></button>
+</aside>
+<main class="main">
+<header class="topbar"><button class="mobile-menu" id="mobileMenu">☰</button><div><p class="eyebrow">STAY ON SCHEDULE</p><h1>Reminders</h1></div></header>
+
+<section class="panel" style="margin-bottom:18px">
+  <div class="panel-heading"><div><p class="eyebrow">NOTIFICATIONS</p><h3>Browser alerts</h3></div><span class="pill" id="notifStatus">Checking…</span></div>
+  <p style="font-size:12px;color:var(--muted);margin:10px 0 14px">AcademiAlert can send a browser notification at each review time, even if you're on a different tab. Keep at least one AcademiAlert tab open for reminders to fire.</p>
+  <button class="primary-btn small" id="enableNotifs">Enable notifications</button>
+</section>
+
+<section class="reminder-layout">
+  <div class="panel">
+    <div class="panel-heading"><div><p class="eyebrow">YOUR REMINDERS</p><h3>Review times</h3></div></div>
+    <div id="reminderList" class="compact-list" style="margin-top:14px"></div>
+  </div>
+  <aside class="panel note-editor">
+    <p class="eyebrow">NEW REMINDER</p><h3>Add a review time</h3>
+    <form id="reminderForm">
+      <label>Time<input id="remTime" type="time" required></label>
+      <label>Mnemonic<select id="remCard" required></select></label>
+      <button class="primary-btn full" type="submit">Add reminder</button>
+    </form>
+  </aside>
+</section>
+<footer>AcademiAlert <span>•</span> A little reminder goes a long way.</footer>
+</main></div>
+<div class="toast" id="toast"></div>
+<script src="js/mnemonic-data.js"></script>
+<script src="js/reminders.js"></script>
+</body></html>

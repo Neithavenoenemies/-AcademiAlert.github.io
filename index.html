@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="AcademiAlert - modern student productivity dashboard">
+  <title>AcademiAlert — Dashboard</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="dashboard">
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand"><div class="brand-mark">A</div><div><strong>AcademiAlert</strong><span>Study smarter</span></div></div>
+      <nav class="nav">
+        <a class="nav-link active" href="index.html"><span>⌂</span> Dashboard</a>
+        <a class="nav-link" href="strands.html"><span>◈</span> Strands & Mnemonics</a>
+        <a class="nav-link" href="reminders.html"><span>⏰</span> Reminders</a>
+        <a class="nav-link" href="future-lessons.html"><span>🗓</span> Future Lessons</a>
+        <a class="nav-link" href="schedule.html"><span>▦</span> Plan My Week</a>
+        <a class="nav-link" href="notes.html"><span>✓</span> Notes & To-Do</a>
+      </nav>
+      <div class="sidebar-tip"><span>✦</span><div><b>Study tip</b><p>Small daily wins build stronger habits than last-minute cramming.</p></div></div>
+      <button class="sidebar-toggle" id="themeToggle" type="button">◐ <span>Toggle appearance</span></button>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="mobile-menu" id="mobileMenu" aria-label="Open menu">☰</button>
+        <div><p class="eyebrow">STUDENT HUB</p><h1 id="greeting">Good morning!</h1></div>
+        <div class="top-actions"><div class="date-pill" id="todayDate"></div><a class="avatar" href="notes.html">A</a></div>
+      </header>
+
+      <section class="hero-grid">
+        <div class="hero-card">
+          <div>
+            <p class="eyebrow">YOUR MOMENTUM</p>
+            <h2>Keep your study streak alive.</h2>
+            <p>Check in today, review a mnemonic, and finish one small task.</p>
+            <button class="primary-btn" id="checkInBtn">✓ Check in today</button>
+          </div>
+          <div class="streak-orb"><span>🔥</span><strong id="streakCount">0</strong><small>day streak</small></div>
+        </div>
+        <div class="progress-card">
+          <div class="card-heading"><div><p class="eyebrow">TODAY</p><h3>Your progress</h3></div><strong id="progressPercent">0%</strong></div>
+          <div class="progress-track"><div id="progressBar" class="progress-fill"></div></div>
+          <div class="progress-meta"><span id="taskProgress">0 of 0 tasks done</span><a href="notes.html">View tasks →</a></div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-title"><div><p class="eyebrow">QUICK ACCESS</p><h2>What do you want to do?</h2></div></div>
+        <div class="quick-grid">
+          <a class="quick-card purple" href="strands.html"><span class="quick-icon">🎧</span><h3>Study a mnemonic</h3><p>Pick a strand and turn facts into memorable audio.</p><span class="arrow">→</span></a>
+          <a class="quick-card blue" href="schedule.html"><span class="quick-icon">📅</span><h3>Plan my week</h3><p>Map classes, reviews, deadlines, and study blocks.</p><span class="arrow">→</span></a>
+          <a class="quick-card orange" href="notes.html"><span class="quick-icon">📝</span><h3>Capture a note</h3><p>Keep ideas and to-do items in one focused place.</p><span class="arrow">→</span></a>
+        </div>
+      </section>
+
+      <section class="dashboard-columns">
+        <div class="panel">
+          <div class="panel-heading"><div><p class="eyebrow">UP NEXT</p><h3>Upcoming schedule</h3></div><a href="schedule.html">See all →</a></div>
+          <div id="upcomingList" class="compact-list"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-heading"><div><p class="eyebrow">REMINDERS</p><h3>To-do list</h3></div><a href="notes.html">Manage →</a></div>
+          <div id="reminderList" class="compact-list"></div>
+        </div>
+      </section>
+
+      <section class="panel" style="margin-top:18px">
+        <div class="panel-heading"><div><p class="eyebrow">STUDY QUEUE</p><h3>Topics I Want to Study</h3></div><a href="future-lessons.html">Manage →</a></div>
+        <div id="futureLessonsList" class="compact-list" style="margin-top:10px"></div>
+      </section>
+
+      <footer>AcademiAlert <span>•</span> Your personal study companion</footer>
+    </main>
+  </div>
+  <div class="toast" id="toast"></div>
+  <script src="js/streak.js"></script>
+  <script src="js/mnemonic-data.js"></script>
+  <script src="js/reminders.js"></script>
+  <script src="js/future-lessons.js"></script>
+</body>
+</html>

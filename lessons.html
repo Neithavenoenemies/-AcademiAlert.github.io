@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>AcademiAlert — AI Lessons</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="app-shell">
+<aside class="sidebar" id="sidebar">
+  <div class="brand"><div class="brand-mark">A</div><div><strong>AcademiAlert</strong><small>Student OS</small></div></div>
+  <nav>
+    <a href="index.html">⌂ Dashboard</a><a href="strands.html">✦ Mnemonics</a>
+    <a href="lessons.html" class="active">◈ AI Lessons</a><a href="reminders.html">⏰ Reminders</a><a href="future-lessons.html">🗓 Future</a><a href="schedule.html">▦ Schedule</a><a href="notes.html">✓ Notes</a>
+  </nav>
+  <div class="sidebar-bottom"><button id="themeToggle" class="icon-btn">◐ Theme</button></div>
+</aside>
+
+<main class="main">
+<header class="topbar"><button id="mobileMenu" class="mobile-menu">☰</button><div><span class="eyebrow">AI LEARNING STUDIO</span><h1>Learn from your lessons</h1></div><button id="newLessonBtn" class="primary-btn">＋ New lesson</button></header>
+
+<section class="hero-card lesson-hero">
+  <div><span class="hero-kicker"><h2>Turn your PPT into a tutor.</h2>
+  <p>Upload a PowerPoint, PDF, DOCX, or TXT lesson. AcademiAlert extracts the content and turns it into study guides, explanations, quizzes, flashcards, audio-ready lessons, and an AI tutor workspace.</p></div>
+  <div class="hero-orb">🧠</div>
+</section>
+
+<section class="lesson-grid">
+  <div class="panel upload-panel">
+    <div class="panel-head"><div><span class="eyebrow">SOURCE</span><h2>My lessons</h2></div><span class="pill" id="lessonCount">0 lessons</span></div>
+    <label class="dropzone" id="dropzone">
+      <input type="file" id="fileInput" accept=".pptx,.pdf,.docx,.txt,.md">
+      <div class="upload-icon">↑</div><strong>Drop a lesson here</strong><span>or click to browse · PPTX, PDF, DOCX, TXT</span>
+    </label>
+    <div id="sourceList" class="source-list"></div>
+  </div>
+
+  <div class="panel lesson-workspace">
+    <div id="emptyWorkspace" class="empty-workspace">
+      <div class="big-icon">📚</div><h2>Your lesson workspace</h2><p>Upload a lesson to unlock different ways to understand it.</p>
+    </div>
+    <div id="workspace" hidden>
+      <div class="workspace-head"><div><span class="eyebrow" id="sourceType">LESSON</span><h2 id="lessonTitle">Lesson</h2><p id="lessonMeta">0 sections</p></div><button class="ghost-btn" id="deleteLesson">Delete</button></div>
+      <div class="mode-tabs" id="modeTabs">
+        <button data-mode="study" class="active">📖 Study Guide</button><button data-mode="teach">🎓 Teach Me</button><button data-mode="audio">🎧 Audio Lesson</button><button data-mode="chat">🤖 AI Tutor</button><button data-mode="quiz">🧠 Quiz Me</button><button data-mode="cards">🃏 Flashcards</button><button data-mode="mindmap">🗺️ Mind Map</button><button data-mode="slides">🎤 Presentation</button>
+      </div>
+      <div id="modeContent" class="mode-content"></div>
+    </div>
+  </div>
+</section>
+</main>
+</div>
+<div id="toast" class="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script><script src="js/lessons.js"></script><script src="js/mnemonic-data.js"></script><script src="js/reminders.js"></script>
+</body></html>

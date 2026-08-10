@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>AcademiAlert — Plan My Week</title><link rel="stylesheet" href="css/style.css"></head>
+<body data-page="schedule">
+<div class="app-shell"><aside class="sidebar" id="sidebar">
+<div class="brand"><div class="brand-mark">A</div><div><strong>AcademiAlert</strong><span>Study smarter</span></div></div>
+<nav class="nav"><a class="nav-link" href="index.html"><span>⌂</span> Dashboard</a><a class="nav-link" href="strands.html"><span>◈</span> Strands & Mnemonics</a><a class="nav-link" href="reminders.html"><span>⏰</span> Reminders</a><a class="nav-link" href="future-lessons.html"><span>🗓</span> Future Lessons</a><a class="nav-link active" href="schedule.html"><span>▦</span> Plan My Week</a><a class="nav-link" href="notes.html"><span>✓</span> Notes & To-Do</a></nav>
+<div class="sidebar-tip"><span>📅</span><div><b>Plan ahead</b><p>Give every important task a place on your week.</p></div></div><button class="sidebar-toggle" id="themeToggle" type="button">◐ <span>Toggle appearance</span></button>
+</aside><main class="main">
+<header class="topbar"><button class="mobile-menu" id="mobileMenu">☰</button><div><p class="eyebrow">YOUR WEEK</p><h1>Plan My Week</h1></div><button class="primary-btn small" id="addScheduleBtn">＋ Add event</button></header>
+<section class="schedule-toolbar"><button class="icon-btn" id="prevWeek">←</button><h2 id="weekLabel"></h2><button class="icon-btn" id="nextWeek">→</button><button class="ghost-btn" id="todayBtn">Today</button></section>
+<section class="week-grid" id="weekGrid"></section>
+<footer>AcademiAlert <span>•</span> Plan with intention.</footer>
+</main></div>
+<div class="modal-backdrop" id="scheduleModal"><div class="modal"><button class="modal-close" id="closeSchedule">×</button><p class="eyebrow">SCHEDULE</p><h2 id="modalTitle">Add event</h2>
+<form id="scheduleForm"><label>Title<input id="eventTitle" required placeholder="e.g. Math review"></label><div class="form-row"><label>Date<input id="eventDate" type="date" required></label><label>Time<input id="eventTime" type="time"></label></div><label>Type<select id="eventType"><option value="class">Class</option><option value="study">Study</option><option value="deadline">Deadline</option><option value="personal">Personal</option></select></label><button class="primary-btn full" type="submit">Save event</button></form></div></div>
+<div class="toast" id="toast"></div><script src="js/schedule.js"></script><script src="js/mnemonic-data.js"></script><script src="js/reminders.js"></script></body></html>

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="AcademiAlert strand and mnemonic library"><title>AcademiAlert — Strands</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="strands">
+<div class="app-shell">
+<aside class="sidebar" id="sidebar">
+  <div class="brand"><div class="brand-mark">A</div><div><strong>AcademiAlert</strong><span>Study smarter</span></div></div>
+  <nav class="nav">
+    <a class="nav-link" href="index.html"><span>⌂</span> Dashboard</a>
+    <a class="nav-link active" href="strands.html"><span>◈</span> Strands & Mnemonics</a>
+    <a class="nav-link" href="reminders.html"><span>⏰</span> Reminders</a><a class="nav-link" href="future-lessons.html"><span>🗓</span> Future Lessons</a>
+    <a class="nav-link" href="schedule.html"><span>▦</span> Plan My Week</a>
+    <a class="nav-link" href="notes.html"><span>✓</span> Notes & To-Do</a>
+  </nav>
+  <div class="sidebar-tip"><span>🎧</span><div><b>Audio study</b><p>Listen, repeat, then test yourself without looking.</p></div></div>
+  <button class="sidebar-toggle" id="themeToggle" type="button">◐ <span>Toggle appearance</span></button>
+</aside>
+<main class="main">
+<header class="topbar"><button class="mobile-menu" id="mobileMenu">☰</button><div><p class="eyebrow">LEARN BY MEMORY</p><h1>Strands & Mnemonics</h1></div><a class="avatar" href="notes.html">A</a></header>
+<section class="intro-row"><div><h2>Pick your strand.</h2><p>Explore quick facts, mnemonics, and an audio-style study player.</p></div><div style="display:flex;gap:10px;align-items:center"><div class="search-box">⌕ <input id="searchInput" placeholder="Search subjects or facts..." /></div><button class="primary-btn small" id="addMnemonicBtn">＋ Add your own</button></div></section>
+<div class="strand-tabs" id="strandTabs">
+<button class="strand-tab active" data-strand="ALL">All strands <span>9</span></button>
+<button class="strand-tab" data-strand="STEM">STEM <span>3</span></button>
+<button class="strand-tab" data-strand="ABM">ABM <span>3</span></button>
+<button class="strand-tab" data-strand="GAS">GAS <span>3</span></button>
+</div>
+<section id="subjectGrid" class="subject-grid"></section>
+<section class="fact-layout">
+  <div class="fact-card" id="factCard">
+    <div class="fact-top"><span id="factStrand" class="tag">STEM</span><div style="display:flex;gap:6px"><button id="deleteCustomBtn" class="icon-btn" title="Delete this mnemonic" hidden>🗑</button><button id="favoriteBtn" class="icon-btn" title="Favorite">♡</button></div></div>
+    <p class="eyebrow" id="factSubject">MATHEMATICS</p><h2 id="factTitle">Choose a subject</h2>
+    <div class="mnemonic-box"><span>MNEMONIC</span><strong id="factMnemonic">Select a subject above to begin.</strong></div>
+    <div class="fact-box"><span>QUICK FACT</span><p id="factText">Your selected study card will appear here.</p></div>
+    <div class="player">
+      <button id="playBtn" class="play-btn">▶</button><div class="wave" id="wave"></div>
+      <div class="player-info"><strong id="playerTitle">Mnemonic player</strong><span id="playerStatus">Ready to study</span></div>
+      <button id="loopBtn" class="icon-btn" title="Loop">↻</button><button id="stopBtn" class="icon-btn" title="Stop">■</button>
+    </div>
+  </div>
+  <aside class="study-note"><span class="quick-icon">💡</span><h3>How to use it</h3><ol><li>Read the fact once.</li><li>Play the mnemonic.</li><li>Cover the answer and recall it.</li><li>Repeat until it feels automatic.</li></ol></aside>
+</section>
+<footer>AcademiAlert <span>•</span> Learn it. Remember it. Use it.</footer>
+</main></div>
+<div class="modal-backdrop" id="mnemonicModal"><div class="modal">
+  <button class="modal-close" id="closeMnemonicModal">×</button>
+  <p class="eyebrow">YOUR TOPIC</p><h2>Add a mnemonic</h2>
+  <form id="mnemonicForm">
+    <div class="form-row">
+      <label>Strand<select id="cmStrand"><option value="STEM">STEM</option><option value="ABM">ABM</option><option value="GAS">GAS</option></select></label>
+      <label>Subject<input id="cmSubject" required placeholder="e.g. Chemistry"></label>
+    </div>
+    <label>Title<input id="cmTitle" required placeholder="e.g. States of Matter"></label>
+    <label>Mnemonic phrase<input id="cmMnemonic" required placeholder="e.g. Sol Loves Getting Playful"></label>
+    <label>Quick fact<textarea id="cmFact" required placeholder="What should this help you remember?"></textarea></label>
+    <button class="primary-btn full" type="submit">Save mnemonic</button>
+  </form>
+</div></div>
+<div class="toast" id="toast"></div>
+<script src="js/mnemonic-data.js"></script>
+<script src="js/mnemonics.js"></script>
+<script src="js/reminders.js"></script>
+</body></html>
