@@ -20,7 +20,7 @@ function populateCardSelect(){
   const byStrand={};
   window.AA_allCards().forEach(c=>{(byStrand[c.strand]=byStrand[c.strand]||[]).push(c)});
   sel.innerHTML=Object.entries(byStrand).map(([st,cards])=>
-    <optgroup label="${esc(st)}">${cards.map(c=>`<option value="${c.id}">${esc(c.subject)} — ${esc(c.title)}</option>).join("")}</optgroup>`
+    `<optgroup label="${esc(st)}">${cards.map(c=>`<option value="${c.id}">${esc(c.subject)} — ${esc(c.title)}</option>`).join("")}</optgroup>`
   ).join("");
 }
 function renderReminderList(){
@@ -28,7 +28,7 @@ function renderReminderList(){
   const rems=getReminders().sort((a,b)=>a.time.localeCompare(b.time));
   list.innerHTML=rems.length?rems.map(r=>{
     const card=window.AA_findCard(r.cardId);
-    return <div class="list-row"><span class="list-dot"></span><div class="content"><strong>${esc(r.time)}</strong><span>${card?esc(card.subject+" — "+card.title):"Mnemonic not found"}</span></div><button class="ghost-btn" data-test="${r.id}">▶ Test</button><button class="ghost-btn" data-del="${r.id}">Remove</button></div>;
+    return `<div class="list-row"><span class="list-dot"></span><div class="content"><strong>${esc(r.time)}</strong><span>${card?esc(card.subject+" — "+card.title):"Mnemonic not found"}</span></div><button class="ghost-btn" data-test="${r.id}">▶ Test</button><button class="ghost-btn" data-del="${r.id}">Remove</button></div>`;
   }).join(""):`<div class="empty">No reminders yet. Add your first review time →</div>`;
   document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{saveReminders(getReminders().filter(r=>r.id!==b.dataset.del));renderReminderList();toast("Reminder removed")});
   document.querySelectorAll("[data-test]").forEach(b=>b.onclick=()=>{
@@ -115,7 +115,7 @@ function beepAlarm(times){
 let ringAudio=null;
 function speakRingOnce(card){
   speechSynthesis.cancel();
-  const u=new SpeechSynthesisUtterance(${card.mnemonic}. ${card.fact});
+  const u=new SpeechSynthesisUtterance(`${card.mnemonic}. ${card.fact}`);
   u.rate=.95;
   u.onend=()=>{if(rq("#aaRingOverlay")?.classList.contains("show"))speakRingOnce(card)};
   speechSynthesis.speak(u);
