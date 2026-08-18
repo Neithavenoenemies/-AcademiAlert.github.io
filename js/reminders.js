@@ -127,38 +127,33 @@ function ensureOverlay(){
   document.body.appendChild(div);
   rq("#ringStop").onclick=stopRing;
 }
-function beepAlarm(times){
-  return new Promise(resolve=>{
-    try{
-      const Ctx=window.AudioContext||window.webkitAudioContext;
-      if(!aaAudioCtx)aaAudioCtx=new Ctx();
-      const ctx=aaAudioCtx;
-      if(ctx.state==="suspended")ctx.resume();
-      let i=0;
-      const playBeep=()=>{
-        const osc=ctx.createOscillator(), gain=ctx.createGain();
-        osc.type="sine";osc.frequency.value=i%2?660:880;
-        gain.gain.setValueAtTime(.0001,ctx.currentTime);
-        gain.gain.linearRampToValueAtTime(.3,ctx.currentTime+.02);
-        gain.gain.linearRampToValueAtTime(.0001,ctx.currentTime+.26);
-        osc.connect(gain);gain.connect(ctx.destination);
-        osc.start();osc.stop(ctx.currentTime+.28);
-        i++;
-        if(i<times)setTimeout(playBeep,320);
-        else setTimeout(resolve,320);
-      };
-      playBeep();
-    }catch(e){resolve();}
-  });
+// Plays a repeating two-tone alarm pattern (beep-beep-beep, pause, repeat)
+// using the already-unlocked AudioContext. No MP3 file or speech synthesis
+// needed — this can never fail to find a file, so it's the most reliable
+// option for a real alarm.
+let ringLoopTimer=null;
+function startRingLoop(){
+  clearTimeout(ringLoopTimer);
+  const Ctx=window.AudioContext||window.webkitAudioContext;
+  if(!aaAudioCtx)aaAudioCtx=new Ctx();
+  const ctx=aaAudioCtx;
+  if(ctx.state==="suspended")ctx.resume();
+  let i=0;
+  const playBeep=()=>{
+    if(ringStopped)return;
+    const osc=ctx.createOscillator(), gain=ctx.createGain();
+    osc.type="sine";osc.frequency.value=i%2?660:880;
+    gain.gain.setValueAtTime(.0001,ctx.currentTime);
+    gain.gain.linearRampToValueAtTime(.35,ctx.currentTime+.02);
+    gain.gain.linearRampToValueAtTime(.0001,ctx.currentTime+.26);
+    osc.connect(gain);gain.connect(ctx.destination);
+    osc.start();osc.stop(ctx.currentTime+.28);
+    i++;
+    ringLoopTimer=setTimeout(playBeep,i%3===0?700:320);
+  };
+  playBeep();
 }
-let ringAudio=null;
-function speakRingOnce(card){
-  speechSynthesis.cancel();
-  const u=new SpeechSynthesisUtterance(`${card.mnemonic}. ${card.fact}`);
-  u.rate=.95;
-  u.onend=()=>{if(rq("#aaRingOverlay")?.classList.contains("show"))speakRingOnce(card)};
-  speechSynthesis.speak(u);
-}
+function stopRingLoop(){clearTimeout(ringLoopTimer);ringLoopTimer=null}
 let ringStopped=false;
 function playRing(card){
   ensureOverlay();
@@ -167,30 +162,26 @@ function playRing(card){
   rq("#ringFact").textContent=card.fact;
   rq("#aaRingOverlay").classList.add("show");
   ringStopped=false;
-  speechSynthesis.cancel();
-  if(ringAudio){ringAudio.pause()}
-  beepAlarm(3).then(()=>{
-    if(ringStopped)return;
-    ringAudio=new Audio(card.audio);
-    ringAudio.loop=true;
-    ringAudio.onerror=()=>speakRingOnce(card);
-    ringAudio.play().catch(()=>speakRingOnce(card));
-  });
+  startRingLoop();
 }
 function stopRing(){
   ringStopped=true;
-  speechSynthesis.cancel();
-  if(ringAudio){ringAudio.pause();ringAudio.currentTime=0}
+  stopRingLoop();
   rq("#aaRingOverlay")?.classList.remove("show");
 }
 
 // ---- The checker: runs on every page, fires reminders whose time has arrived ----
+// NOTE: mobile browsers throttle/pause JS timers while a tab is backgrounded or
+// the screen is locked, so the exact minute can be missed even with a 20s poll.
+// To not silently lose a reminder, we treat any reminder whose time has already
+// passed today (and hasn't fired yet today) as due — so it rings the moment the
+// tab becomes active again, even if that's a bit later than the scheduled time.
 function checkReminders(){
   const now=nowHHMM(), today=todayKey();
   const rems=getReminders();
   let changed=false;
   rems.forEach(r=>{
-    if(r.time===now && r.lastFired!==today){
+    if(r.time<=now && r.lastFired!==today){
       r.lastFired=today; changed=true;
       const card=window.AA_findCard(r.cardId);
       if(!card)return;
@@ -209,4 +200,7 @@ setupReminderForm();
 setupNotifPermission();
 setupAudioUnlock();
 setInterval(checkReminders,20000);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkReminders()});
+window.addEventListener("focus",checkReminders);
+window.addEventListener("pageshow",checkReminders);
 checkReminders();
