@@ -8,7 +8,7 @@ function getReminders(){return JSON.parse(localStorage.getItem(REM_KEY)||"[]")}
 function saveReminders(a){localStorage.setItem(REM_KEY,JSON.stringify(a))}
 
 // ---- Shared header UI (theme + mobile menu), same pattern used on every page ----
-function setupChrome(){
+function setupChrome(){ 
   if(localStorage.getItem("aa_theme")==="dark")document.body.classList.add("dark");
   rq("#themeToggle")?.addEventListener("click",()=>{document.body.classList.toggle("dark");localStorage.setItem("aa_theme",document.body.classList.contains("dark")?"dark":"light")});
   rq("#mobileMenu")?.addEventListener("click",()=>rq("#sidebar")?.classList.toggle("open"));
@@ -74,6 +74,43 @@ function setupNotifPermission(){
   refresh();
 }
 
+// ---- Mobile audio unlock ----
+// Mobile browsers (iOS Safari, Chrome on Android) block ANY audio — including
+// AudioContext beeps and <audio>.play() — unless it happens directly inside a
+// real user tap. Our reminder alarm fires on a timer (no tap), so on phones it
+// gets silently blocked even though it works fine on desktop.
+// Fix: the first time the user taps anywhere on an AcademiAlert page, we
+// "unlock" a shared AudioContext + a dummy <audio> element. Once unlocked,
+// later programmatic playback in that same tab is allowed for the rest of
+// the browser session, so the alarm can then ring on its own.
+let aaAudioCtx=null;
+let aaAudioUnlocked=false;
+function unlockAudio(){
+  if(aaAudioUnlocked)return;
+  try{
+    const Ctx=window.AudioContext||window.webkitAudioContext;
+    if(!aaAudioCtx)aaAudioCtx=new Ctx();
+    if(aaAudioCtx.state==="suspended")aaAudioCtx.resume();
+    const osc=aaAudioCtx.createOscillator(), gain=aaAudioCtx.createGain();
+    gain.gain.value=0; osc.connect(gain); gain.connect(aaAudioCtx.destination);
+    osc.start(); osc.stop(aaAudioCtx.currentTime+.01);
+  }catch(e){}
+  try{
+    const a=new Audio();
+    a.muted=true;
+    a.play().catch(()=>{}).finally(()=>a.pause());
+  }catch(e){}
+  aaAudioUnlocked=true;
+  const btn=rq("#enableAudio");
+  if(btn){btn.textContent="🔔 Ringtone sound enabled ✓";btn.disabled=true}
+}
+["pointerdown","touchstart","click"].forEach(evt=>document.addEventListener(evt,unlockAudio,{once:true,passive:true}));
+function setupAudioUnlock(){
+  const btn=rq("#enableAudio"); if(!btn)return;
+  if(aaAudioUnlocked){btn.textContent="🔔 Ringtone sound enabled ✓";btn.disabled=true;return}
+  btn.onclick=()=>{unlockAudio();toast("Ringtone sound enabled for this session")};
+}
+
 // ---- The "ringing" overlay: plays a mnemonic on loop until Stop is pressed ----
 function ensureOverlay(){
   if(rq("#aaRingOverlay"))return;
@@ -94,7 +131,9 @@ function beepAlarm(times){
   return new Promise(resolve=>{
     try{
       const Ctx=window.AudioContext||window.webkitAudioContext;
-      const ctx=new Ctx();
+      if(!aaAudioCtx)aaAudioCtx=new Ctx();
+      const ctx=aaAudioCtx;
+      if(ctx.state==="suspended")ctx.resume();
       let i=0;
       const playBeep=()=>{
         const osc=ctx.createOscillator(), gain=ctx.createGain();
@@ -106,7 +145,7 @@ function beepAlarm(times){
         osc.start();osc.stop(ctx.currentTime+.28);
         i++;
         if(i<times)setTimeout(playBeep,320);
-        else setTimeout(()=>{ctx.close().catch(()=>{});resolve();},320);
+        else setTimeout(resolve,320);
       };
       playBeep();
     }catch(e){resolve();}
@@ -165,11 +204,9 @@ function checkReminders(){
   if(changed)saveReminders(rems);
 }
 
-// ---- Init: wait for the DOM to be ready before touching any elements ----
-document.addEventListener("DOMContentLoaded", () => {
-  if(document.body.dataset.page==="reminders")setupChrome();
-  setupReminderForm();
-  setupNotifPermission();
-  setInterval(checkReminders,20000);
-  checkReminders();
-});
+if(document.body.dataset.page==="reminders")setupChrome();
+setupReminderForm();
+setupNotifPermission();
+setupAudioUnlock();
+setInterval(checkReminders,20000);
+checkReminders();
